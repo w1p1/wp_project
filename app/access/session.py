@@ -1,0 +1,76 @@
+"""接入层：会话装载与30分钟窗口复用（指导七步数据流第1步）。"""
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+from app.config import settings
+from app.data.db import get_conn
+
+
+async def load_or_create_conversation(user_id: int, question: str, conversation_id: int | None = None) -> int:
+    async with get_conn() as conn:
+        if conversation_id is not None:
+            cur = await conn.execute(
+                "SELECT id FROM conversation WHERE id = ? AND user_id = ?", (conversation_id, user_id)
+            )
+            row = await cur.fetchone()
+            if row:
+                await conn.execute(
+                    "UPDATE conversation SET last_active_at = datetime('now','localtime') WHERE id = ?",
+                    (conversation_id,),
+                )
+                await conn.commit()
+                return int(row["id"])
+
+        # 30 分钟窗口内复用最近会话
+        cutoff = (datetime.now() - timedelta(minutes=settings.session_window_minutes)).strftime("%Y-%m-%d %H:%M:%S")
+        cur = await conn.execute(
+            """SELECT id FROM conversation
+               WHERE user_id = ? AND last_active_at >= ? ORDER BY last_active_at DESC LIMIT 1""",
+            (user_id, cutoff),
+        )
+        row = await cur.fetchone()
+        if row:
+            await conn.execute(
+                "UPDATE conversation SET last_active_at = datetime('now','localtime') WHERE id = ?", (row["id"],)
+            )
+            await conn.commit()
+            return int(row["id"])
+
+        title = question.replace("\n", " ")[:20]
+        cur = await conn.execute("INSERT INTO conversation (user_id, title) VALUES (?, ?)", (user_id, title))
+        await conn.commit()
+        return int(cur.lastrowid)
+
+
+async def load_recent_messages(conversation_id: int, limit: int = 6) -> list[dict[str, str]]:
+    async with get_conn() as conn:
+        cur = await conn.execute(
+            """SELECT role, content FROM (
+                   SELECT role, content, id FROM message WHERE conversation_id = ? ORDER BY id DESC LIMIT ?
+               ) ORDER BY id ASC""",
+            (conversation_id, limit),
+        )
+        rows = await cur.fetchall()
+        return [{"role": r["role"], "content": r["content"]} for r in rows]
+
+
+async def load_profile_summary(user_id: int) -> str:
+    async with get_conn() as conn:
+        cur = await conn.execute("SELECT * FROM user_profile WHERE user_id = ?", (user_id,))
+        row = await cur.fetchone()
+    if not row:
+        return "未建档"
+    return (
+        f"演示档案：{row['name']}，{row['age']}岁，{row['gender']}，"
+        f"既往慢病：{row['diseases']}，BMI：{row['bmi']}（均为虚构演示数据）"
+    )
+
+
+async def save_message(conversation_id: int, role: str, content: str, trace_id: str, citations_json: str = "") -> None:
+    async with get_conn() as conn:
+        await conn.execute(
+            "INSERT INTO message (conversation_id, role, content, citations_json, trace_id) VALUES (?,?,?,?,?)",
+            (conversation_id, role, content, citations_json, trace_id),
+        )
+        await conn.commit()

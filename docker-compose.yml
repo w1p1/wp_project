@@ -1,0 +1,68 @@
+# 基础设施层：一条命令拉起【应用 + 向量库】
+# 使用：docker compose up -d   访问：http://127.0.0.1:8000
+# 所有变量均有默认值，无 .env 文件亦可启动；生产环境请务必覆盖 JWT_SECRET 与 MODEL_MODE。
+services:
+  qdrant:
+    image: qdrant/qdrant:v1.9.0
+    container_name: chronic-qa-qdrant
+    restart: unless-stopped
+    ports:
+      - "${QDRANT_PORT:-6333}:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    healthcheck:
+      test: ["CMD", "bash", "-c", " exec 3<>/dev/tcp/127.0.0.1/6333 && printf 'GET /healthz HTTP/1.0\\r\\n\\r\\n' >&3 && cat <&3 | grep -q '200 OK'"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  app:
+    build: .
+    container_name: chronic-qa-app
+    restart: unless-stopped
+    depends_on:
+      qdrant:
+        condition: service_healthy
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      APP_NAME: "${APP_NAME:-慢病健康管理问答助手（教学演示）}"
+      APP_ENV: "${APP_ENV:-dev}"
+      LOG_LEVEL: "${LOG_LEVEL:-INFO}"
+      SQLITE_PATH: /app/data/chronic_qa.db
+      QDRANT_URL: http://qdrant:6333
+      QDRANT_COLLECTION: "${QDRANT_COLLECTION:-guideline_chunks}"
+      MODEL_MODE: "${MODEL_MODE:-local}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-https://api.deepseek.com/v1}"
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_MODEL: "${LLM_MODEL:-deepseek-chat}"
+      EMBEDDING_BASE_URL: "${EMBEDDING_BASE_URL:-}"
+      EMBEDDING_API_KEY: "${EMBEDDING_API_KEY:-}"
+      EMBEDDING_MODEL: "${EMBEDDING_MODEL:-}"
+      LLM_TIMEOUT_SECONDS: "${LLM_TIMEOUT_SECONDS:-8}"
+      LLM_MAX_RETRIES: "${LLM_MAX_RETRIES:-1}"
+      CHUNK_SIZE: "${CHUNK_SIZE:-500}"
+      CHUNK_OVERLAP: "${CHUNK_OVERLAP:-80}"
+      RETRIEVE_VECTOR_TOPK: "${RETRIEVE_VECTOR_TOPK:-20}"
+      RETRIEVE_BM25_TOPK: "${RETRIEVE_BM25_TOPK:-20}"
+      RRF_K: "${RRF_K:-60}"
+      RERANK_TOPN: "${RERANK_TOPN:-5}"
+      RELEVANCE_THRESHOLD: "${RELEVANCE_THRESHOLD:-0.35}"
+      JWT_SECRET: "${JWT_SECRET:-change-me-in-production-must-be-random}"
+      JWT_EXPIRE_HOURS: "${JWT_EXPIRE_HOURS:-24}"
+      LOGIN_MAX_FAILURES: "${LOGIN_MAX_FAILURES:-5}"
+      LOGIN_LOCK_MINUTES: "${LOGIN_LOCK_MINUTES:-5}"
+      DISCLAIMER: "${DISCLAIMER:-本内容为AI生成的健康科普与自我管理参考，不构成诊断、处方或治疗建议；数据均为虚构演示数据。}"
+    volumes:
+      - sqlite_data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  qdrant_data:
+  sqlite_data:
