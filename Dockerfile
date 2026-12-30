@@ -9,7 +9,7 @@ WORKDIR /app
 
 # 先装依赖，充分利用镜像层缓存
 COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple -r requirements.txt
 
 # 复制六层代码、提示词与演示语料
 COPY app/ ./app/
