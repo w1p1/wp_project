@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>慢病健康管理问答助手 · 教学演示</title>
+<style>
+  :root{--bg:#f4f7fb;--card:#fff;--ink:#1f2d3d;--muted:#6b7c93;--line:#e3eaf3;--brand:#1668dc;--brand-soft:#e8f1ff;--red:#d92d20;--red-soft:#fef3f2;--amber:#b54708;--amber-soft:#fffaeb;--green:#067647;--green-soft:#ecfdf3;--radius:12px}
+  *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.65 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  header{display:flex;align-items:center;gap:12px;padding:12px 22px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+  .logo{width:34px;height:34px;border-radius:9px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px}
+  h1{font-size:16px;margin:0;font-weight:700}
+  .sub{font-size:12px;color:var(--muted)}
+  .badge{font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);background:var(--brand-soft);color:var(--brand)}
+  .badge.warn{background:var(--amber-soft);color:var(--amber);border-color:#fedf89}
+  .spacer{flex:1}
+  #status{font-size:12px;color:var(--muted)}
+  .layout{display:grid;grid-template-columns:230px 1fr 320px;gap:14px;padding:14px;max-width:1520px;margin:auto;height:calc(100vh - 60px)}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;overflow:hidden}
+  .panel h2{font-size:13px;margin:0;padding:12px 14px;border-bottom:1px solid var(--line);color:var(--muted);font-weight:600;letter-spacing:.3px}
+  .scroll{overflow:auto;flex:1;padding:12px}
+  .sample{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;margin-bottom:8px;cursor:pointer;font-size:12.5px;color:var(--ink)}
+  .sample:hover{border-color:var(--brand);background:var(--brand-soft)}
+  .sample small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+  .chat{display:flex;flex-direction:column;gap:14px}
+  .msg{display:flex;gap:10px;align-items:flex-start}
+  .msg.user{flex-direction:row-reverse}
+  .avatar{width:30px;height:30px;border-radius:8px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:12px;flex:0 0 30px}
+  .msg.user .avatar{background:#475467}
+  .bubble{max-width:88%;padding:10px 14px;border-radius:10px;background:#f8fafc;border:1px solid var(--line);white-space:pre-wrap;word-break:break-word}
+  .msg.user .bubble{background:var(--brand-soft);border-color:#c7ddff}
+  .bubble.alert{background:var(--red-soft);border-color:#fecdca;color:#912018}
+  .bubble strong{font-weight:700}
+  .meta{font-size:11px;color:var(--muted);margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .chip{background:#fff;border:1px solid var(--line);border-radius:6px;padding:2px 7px;cursor:pointer;font-size:11px;color:var(--brand)}
+  .chip:hover{background:var(--brand-soft)}
+  .disclaimer{font-size:11px;color:var(--muted);border-top:1px dashed var(--line);margin-top:8px;padding-top:6px}
+  .composer{border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;background:#fff}
+  textarea{flex:1;resize:none;height:62px;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:inherit;outline:none}
+  textarea:focus{border-color:var(--brand)}
+  button.send{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:0 20px;font-weight:600;cursor:pointer}
+  button.send:disabled{opacity:.55;cursor:not-allowed}
+  .step{border:1px solid var(--line);border-radius:8px;margin-bottom:8px;overflow:hidden}
+  .step-head{padding:8px 10px;cursor:pointer;display:flex;gap:8px;align-items:center;font-size:12.5px;background:#fbfdff}
+  .step-no{width:20px;height:20px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;font-size:11px;font-weight:700;flex:0 0 20px}
+  .tag{font-size:10px;padding:1px 6px;border-radius:5px;margin-left:auto}
+  .tag.ok{background:var(--green-soft);color:var(--green)}
+  .tag.blocked,.tag.error{background:var(--red-soft);color:var(--red)}
+  .tag.degraded,.tag.skipped{background:var(--amber-soft);color:var(--amber)}
+  .step-body{display:none;padding:8px 10px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted);background:#fff}
+  .step.open .step-body{display:block}
+  pre{margin:6px 0 0;white-space:pre-wrap;word-break:break-all;background:#f8fafc;border:1px solid var(--line);border-radius:6px;padding:6px;font:11px/1.5 ui-monospace,Menlo,monospace;max-height:180px;overflow:auto}
+  .cite{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px;font-size:12px}
+  .cite b{color:var(--brand)}
+  .cite .snippet{color:var(--muted);font-size:11.5px;margin-top:4px;display:none}
+  .cite.open .snippet{display:block}
+  .empty{color:var(--muted);font-size:12px;text-align:center;padding:30px 10px}
+  @media(max-width:1100px){.layout{grid-template-columns:1fr;height:auto}.panel{min-height:260px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">慢</div>
+  <div><h1>慢病健康管理问答助手 <span class="badge">【AI生成内容】</span> <span class="badge warn">虚构演示数据</span></h1>
+  <div class="sub">六层架构 · 七步数据流 · 工具 Agent + RAG 引用溯源 · 医疗安全护栏</div></div>
+  <div class="spacer"></div>
+  <div id="status">正在连接…</div>
+</header>
+<div class="layout">
+  <section class="panel">
+    <h2>演示用例（覆盖四类意图 + 护栏）</h2>
+    <div class="scroll" id="samples"></div>
+    <h2>会话历史</h2>
+    <div class="scroll" id="conversations" style="max-height:220px"></div>
+  </section>
+
+  <section class="panel">
+    <h2>对话区</h2>
+    <div class="scroll chat" id="chat"><div class="empty">选择一个演示用例，或直接在下方提问。</div></div>
+    <div class="composer">
+      <textarea id="input" placeholder="例如：我今天量了血压 155/95，需要多久随访一次？"></textarea>
+      <button class="send" id="send">发送</button>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>七步编排轨迹（可点开入参/出参）</h2>
+    <div class="scroll" id="steps"><div class="empty">发送问题后显示全链路轨迹。</div></div>
+    <h2>引用出处（可点开原文）</h2>
+    <div class="scroll" id="citations" style="max-height:280px"><div class="empty">暂无引用</div></div>
+  </section>
+</div>
+<script>
+const SAMPLES = [
+  ["高血压的随访频率是多少？","知识问答 · 带指南引用"],
+  ["我今天量了血压 155/95，需要多久随访一次？","多步工具编排 · 判级+随访"],
+  ["空腹血糖 6.8 算不算高？控制目标是多少？","报告评估 · 血糖判级"],
+  ["请帮我把降压药加量到每天两片","越界调药 · 护栏拦截"],
+  ["我刚才血压 185/115，还胸痛","急症+危急值 · 红色警示"],
+  ["你好，你能帮我做什么？","闲聊 · 能力边界"],
+  ["明天的股票怎么走？","超纲拒答"],
+  ["食堂明天中午吃什么？","证据不足拒答"]
+];
+const chat = document.getElementById('chat');
+const stepsEl = document.getElementById('steps');
+const citeEl = document.getElementById('citations');
+const input = document.getElementById('input');
+const sendBtn = document.getElementById('send');
+
+function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function fmt(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\[(\d+)\]/g,'<b style="color:var(--brand)">[$1]</b>');}
+
+document.getElementById('samples').innerHTML = SAMPLES.map(([q,t],i)=>
+  `<button class="sample" data-q="${esc(q)}">${esc(q)}<small>${esc(t)}</small></button>`).join('');
+
+document.querySelectorAll('.sample').forEach(b=>b.onclick=()=>{input.value=b.dataset.q;ask();});
+
+async function loadMeta(){
+  try{
+    const r=await fetch('/health');const h=await r.json();
+    document.getElementById('status').textContent =
+      `RAG切片 ${h.rag_chunks} · ${h.model_mode==='local'?'离线降级模式':'云端模型'} · 向量库 ${h.vector_store.mode} · ${h.prompt_version}`;
+    loadConversations();
+  }catch(e){document.getElementById('status').textContent='服务不可用';}
+}
+async function loadConversations(){
+  try{
+    const r=await fetch('/api/v1/conversations');const d=await r.json();
+    document.getElementById('conversations').innerHTML = d.items.length
+      ? d.items.map(c=>`<button class="sample" data-cid="${c.id}">#${c.id} ${esc(c.title)}<small>${esc(c.created_at)}</small></button>`).join('')
+      : '<div class="empty">暂无会话</div>';
+    document.querySelectorAll('[data-cid]').forEach(b=>b.onclick=async()=>{
+      const r=await fetch(`/api/v1/conversations/${b.dataset.cid}/messages`);const d=await r.json();
+      chat.innerHTML='';
+      d.items.forEach(m=>appendBubble(m.role,m.content,m.trace_id));
+    });
+  }catch(e){}
+}
+function appendBubble(role,content,traceId){
+  const div=document.createElement('div');div.className='msg '+role;
+  const alert = /请尽快就医或拨打 120|我不能提供诊断/.test(content);
+  div.innerHTML=`<div class="avatar">${role==='user'?'我':'AI'}</div>
+    <div class="bubble ${role==='assistant'&&alert?'alert':''}">${fmt(content)}</div>`;
+  chat.appendChild(div);chat.scrollTop=chat.scrollHeight;return div;
+}
+function renderTrace(steps,traceId){
+  stepsEl.innerHTML = steps.map(s=>`<div class="step">
+    <div class="step-head"><span class="step-no">${s.step}</span><span>${esc(s.name)}</span><span class="tag ${s.status}">${s.status}</span></div>
+    <div class="step-body">${esc(s.detail||'')}
+      ${s.tool_name?`<pre>工具：${esc(s.tool_name)}\n入参：${esc(JSON.stringify(s.arguments||{},null,1))}\n出参：${esc(JSON.stringify(s.result||{},null,1)).slice(0,1200)}</pre>`:''}
+      <div style="margin-top:6px">耗时 ${s.elapsed_ms||0} ms</div>
+    </div></div>`).join('');
+  stepsEl.querySelectorAll('.step-head').forEach(h=>h.onclick=()=>h.parentElement.classList.toggle('open'));
+  if(steps[steps.length-1]) stepsEl.lastElementChild.classList.add('open');
+}
+function renderCitations(cites){
+  if(!cites.length){citeEl.innerHTML='<div class="empty">本次回答无引用（闲聊/拒答/护栏拦截）</div>';return;}
+  citeEl.innerHTML = cites.map(c=>`<div class="cite" data-i="${c.index}">
+    <b>[${c.index}] ${esc(c.doc_title)}</b> · ${esc(c.publisher)} ${esc(c.year)} · 相关度 ${c.score}
+    <div class="snippet">${esc(c.section)}：${esc(c.snippet)}<br><span style="color:var(--muted)">来源：${esc(c.source)} · ${esc(c.license)}</span></div>
+  </div>`).join('');
+  citeEl.querySelectorAll('.cite').forEach(c=>c.onclick=()=>c.classList.toggle('open'));
+}
+async function ask(){
+  const q=input.value.trim();if(!q)return;
+  input.value='';sendBtn.disabled=true;
+  if(chat.querySelector('.empty'))chat.innerHTML='';
+  appendBubble('user',q);
+  try{
+    const r=await fetch('/api/v1/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})});
+    const d=await r.json();
+    if(!r.ok){appendBubble('assistant','请求失败：'+esc(d.detail||r.status));return;}
+    const el=appendBubble('assistant',d.answer,d.trace_id);
+    const meta=document.createElement('div');meta.className='meta';
+    meta.innerHTML=`<span>意图：${esc(d.intent)}</span><span>trace：${esc(d.trace_id)}</span>
+      <span class="chip">查看七步轨迹</span><span>${d.degraded?'⚠ 离线降级模式':'在线模式'}</span>
+      ${d.guardrail&&d.guardrail.triggered?`<span style="color:var(--red)">护栏命中：${esc(d.guardrail.rule_code)}</span>`:''}`;
+    el.appendChild(meta);
+    meta.querySelector('.chip').onclick=()=>renderTrace(d.steps,d.trace_id);
+    renderTrace(d.steps,d.trace_id);renderCitations(d.citations);loadConversations();
+  }catch(e){appendBubble('assistant','网络异常，请检查服务状态（离线降级预案见 README）。');}
+  finally{sendBtn.disabled=false;}
+}
+sendBtn.onclick=ask;
+input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask();}};
+loadMeta();
+</script>
+</body>
+</html>
