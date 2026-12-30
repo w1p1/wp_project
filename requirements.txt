@@ -1,4 +1,4 @@
-# 第1天最小闭环依赖（固定主版本，保证冷启动可复现）
+# Day-1 minimal dependencies (pinned for reproducible cold start)
 fastapi==0.115.12
 uvicorn[standard]==0.34.0
 pydantic==2.11.3
