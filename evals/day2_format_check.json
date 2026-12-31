@@ -1,0 +1,29 @@
+[
+  {
+    "format": "txt",
+    "question": "35岁及以上常住居民每年免费测量一次血压是哪份规范要求的？",
+    "expected_doc_id": "G09",
+    "top1_doc_id": "G09",
+    "format_hit_rank": 1,
+    "top1_score": 0.9185,
+    "top1_section": "正文"
+  },
+  {
+    "format": "docx",
+    "question": "中国居民膳食指南2022对成年人烹调油和添加糖的建议是什么？",
+    "expected_doc_id": "G10",
+    "top1_doc_id": "G07",
+    "format_hit_rank": 2,
+    "top1_score": 1.0,
+    "top1_section": "医学营养治疗"
+  },
+  {
+    "format": "pdf",
+    "question": "中国居民膳食指南2022建议主动身体活动每天多少步？",
+    "expected_doc_id": "G11",
+    "top1_doc_id": "G11",
+    "format_hit_rank": 1,
+    "top1_score": 0.9762,
+    "top1_section": "吃动平衡，健康体重"
+  }
+]

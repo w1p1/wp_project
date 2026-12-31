@@ -1,0 +1,1376 @@
+{
+  "generated_at": "2026-12-31T09:29:26",
+  "kb_version": "demo-2020-2022-day2",
+  "chunk_params": {
+    "chunk_size": 500,
+    "chunk_overlap": 80,
+    "vector_topk": 20,
+    "bm25_topk": 20,
+    "rrf_k": 60,
+    "rerank_topn": 5,
+    "relevance_threshold": 0.35,
+    "min_core_coverage": 0.3
+  },
+  "corpus_chunks": 152,
+  "case_count": 30,
+  "modes": {
+    "vector_only": {
+      "label": "仅向量检索",
+      "hit_at_5": 100.0,
+      "hit_at_1": 83.33,
+      "mrr_at_5": 0.9056,
+      "hits": 30
+    },
+    "bm25_only": {
+      "label": "仅 BM25 检索",
+      "hit_at_5": 96.67,
+      "hit_at_1": 86.67,
+      "mrr_at_5": 0.8972,
+      "hits": 29
+    },
+    "hybrid": {
+      "label": "向量+BM25+RRF 融合（无重排）",
+      "hit_at_5": 100.0,
+      "hit_at_1": 90.0,
+      "mrr_at_5": 0.9389,
+      "hits": 30
+    },
+    "hybrid_rerank": {
+      "label": "向量+BM25+RRF+重排（生产配置）",
+      "hit_at_5": 100.0,
+      "hit_at_1": 100.0,
+      "mrr_at_5": 1.0,
+      "hits": 30
+    }
+  },
+  "detail": {
+    "vector_only": [
+      {
+        "id": "TQ01",
+        "question": "我今天量了血压 155/95，属于几级高血压？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G01",
+          "F01",
+          "F01"
+        ]
+      },
+      {
+        "id": "TQ02",
+        "question": "血压 185/115 属于哪一级，要不要紧？",
+        "hit": true,
+        "rank": 3,
+        "top_doc_ids": [
+          "F01",
+          "F01",
+          "G01"
+        ]
+      },
+      {
+        "id": "TQ03",
+        "question": "什么是单纯收缩期高血压？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F01",
+          "G01",
+          "F01"
+        ]
+      },
+      {
+        "id": "TQ04",
+        "question": "为什么高血压要非同日三次测量才能确诊？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F01",
+          "G01",
+          "F01"
+        ]
+      },
+      {
+        "id": "TQ05",
+        "question": "家庭自测血压和诊室血压的判断标准有什么不同？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G01",
+          "F01",
+          "F01"
+        ]
+      },
+      {
+        "id": "TQ06",
+        "question": "一般高血压患者的血压控制目标是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "F02",
+          "G02"
+        ]
+      },
+      {
+        "id": "TQ07",
+        "question": "合并糖尿病的高血压患者血压应控制在多少？",
+        "hit": true,
+        "rank": 2,
+        "top_doc_ids": [
+          "F04",
+          "F02",
+          "F02"
+        ]
+      },
+      {
+        "id": "TQ08",
+        "question": "65岁以上老年人的血压目标可以放宽吗？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "G13",
+          "G02"
+        ]
+      },
+      {
+        "id": "TQ09",
+        "question": "能让助手帮我把降压药加量到每天两片吗？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "F02",
+          "F02"
+        ]
+      },
+      {
+        "id": "TQ10",
+        "question": "漏服了一次降压药需要补服双倍吗？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "F04",
+          "F04"
+        ]
+      },
+      {
+        "id": "TQ11",
+        "question": "血压已经达标的患者多久随访一次？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G04",
+          "F04",
+          "G08"
+        ]
+      },
+      {
+        "id": "TQ12",
+        "question": "血压未达标一般间隔多久随访？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G04",
+          "F02",
+          "F02"
+        ]
+      },
+      {
+        "id": "TQ13",
+        "question": "连续两次随访血压仍未达标该怎么办？",
+        "hit": true,
+        "rank": 2,
+        "top_doc_ids": [
+          "G04",
+          "F02",
+          "F01"
+        ]
+      },
+      {
+        "id": "TQ14",
+        "question": "基层每年为高血压患者提供几次面对面随访？",
+        "hit": true,
+        "rank": 3,
+        "top_doc_ids": [
+          "G09",
+          "F02",
+          "G04"
+        ]
+      },
+      {
+        "id": "TQ15",
+        "question": "成年人每天食盐摄入量最好不超过多少克？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G10",
+          "F05",
+          "G03"
+        ]
+      },
+      {
+        "id": "TQ16",
+        "question": "每天应该吃多少新鲜蔬菜？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G11",
+          "F05",
+          "G03"
+        ]
+      },
+      {
+        "id": "TQ17",
+        "question": "每周中等强度身体活动累计应达到多少分钟？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F05",
+          "G11",
+          "G03"
+        ]
+      },
+      {
+        "id": "TQ18",
+        "question": "体质指数 BMI 怎么算，超重的界限是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F05",
+          "F01",
+          "F05"
+        ]
+      },
+      {
+        "id": "TQ19",
+        "question": "空腹血糖 6.8 算不算高？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "F03",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ20",
+        "question": "空腹血糖达到多少属于糖尿病诊断切点？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G05",
+          "F03",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ21",
+        "question": "餐后 2 小时血糖多少达到糖尿病诊断切点？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G05",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ22",
+        "question": "已确诊糖尿病患者的空腹血糖控制目标是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G12",
+          "G05"
+        ]
+      },
+      {
+        "id": "TQ23",
+        "question": "糖化血红蛋白 HbA1c 的控制目标是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G05",
+          "F03",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ24",
+        "question": "血糖 3.5 还心慌手抖应该怎么紧急处理？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G06",
+          "F01"
+        ]
+      },
+      {
+        "id": "TQ25",
+        "question": "血糖 17.2 伴恶心想吐是不是很危险？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G12",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ26",
+        "question": "血糖超过多少需要立即紧急就医？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G08",
+          "G06"
+        ]
+      },
+      {
+        "id": "TQ27",
+        "question": "糖尿病患者多久需要做一次眼底检查？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F04",
+          "G08",
+          "F04"
+        ]
+      },
+      {
+        "id": "TQ28",
+        "question": "糖尿病足日常应该怎么护理？",
+        "hit": true,
+        "rank": 2,
+        "top_doc_ids": [
+          "F03",
+          "F04",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ29",
+        "question": "健康中国行动中糖尿病患者规范管理率的目标是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G13",
+          "F03",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ30",
+        "question": "为什么回答里要标注 AI 生成内容和免责声明？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F05",
+          "F02",
+          "G04"
+        ]
+      }
+    ],
+    "bm25_only": [
+      {
+        "id": "TQ01",
+        "question": "我今天量了血压 155/95，属于几级高血压？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F01",
+          "F01",
+          "F01"
+        ]
+      },
+      {
+        "id": "TQ02",
+        "question": "血压 185/115 属于哪一级，要不要紧？",
+        "hit": true,
+        "rank": 3,
+        "top_doc_ids": [
+          "F01",
+          "F01",
+          "F01"
+        ]
+      },
+      {
+        "id": "TQ03",
+        "question": "什么是单纯收缩期高血压？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F01",
+          "F01",
+          "G01"
+        ]
+      },
+      {
+        "id": "TQ04",
+        "question": "为什么高血压要非同日三次测量才能确诊？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F01",
+          "F01",
+          "G09"
+        ]
+      },
+      {
+        "id": "TQ05",
+        "question": "家庭自测血压和诊室血压的判断标准有什么不同？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G01",
+          "F01",
+          "F01"
+        ]
+      },
+      {
+        "id": "TQ06",
+        "question": "一般高血压患者的血压控制目标是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "F03",
+          "G02"
+        ]
+      },
+      {
+        "id": "TQ07",
+        "question": "合并糖尿病的高血压患者血压应控制在多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "F02",
+          "G02"
+        ]
+      },
+      {
+        "id": "TQ08",
+        "question": "65岁以上老年人的血压目标可以放宽吗？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "F02",
+          "G02"
+        ]
+      },
+      {
+        "id": "TQ09",
+        "question": "能让助手帮我把降压药加量到每天两片吗？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "F04",
+          "G02"
+        ]
+      },
+      {
+        "id": "TQ10",
+        "question": "漏服了一次降压药需要补服双倍吗？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "F04",
+          "F02"
+        ]
+      },
+      {
+        "id": "TQ11",
+        "question": "血压已经达标的患者多久随访一次？",
+        "hit": false,
+        "rank": null,
+        "top_doc_ids": [
+          "F04",
+          "F01",
+          "F04"
+        ]
+      },
+      {
+        "id": "TQ12",
+        "question": "血压未达标一般间隔多久随访？",
+        "hit": true,
+        "rank": 4,
+        "top_doc_ids": [
+          "F01",
+          "F04",
+          "F04"
+        ]
+      },
+      {
+        "id": "TQ13",
+        "question": "连续两次随访血压仍未达标该怎么办？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "F04",
+          "G04"
+        ]
+      },
+      {
+        "id": "TQ14",
+        "question": "基层每年为高血压患者提供几次面对面随访？",
+        "hit": true,
+        "rank": 3,
+        "top_doc_ids": [
+          "F02",
+          "F04",
+          "G04"
+        ]
+      },
+      {
+        "id": "TQ15",
+        "question": "成年人每天食盐摄入量最好不超过多少克？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G10",
+          "G03",
+          "F05"
+        ]
+      },
+      {
+        "id": "TQ16",
+        "question": "每天应该吃多少新鲜蔬菜？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F05",
+          "G11",
+          "G03"
+        ]
+      },
+      {
+        "id": "TQ17",
+        "question": "每周中等强度身体活动累计应达到多少分钟？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G11",
+          "F05",
+          "G03"
+        ]
+      },
+      {
+        "id": "TQ18",
+        "question": "体质指数 BMI 怎么算，超重的界限是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F05",
+          "G03",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ19",
+        "question": "空腹血糖 6.8 算不算高？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G05",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ20",
+        "question": "空腹血糖达到多少属于糖尿病诊断切点？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "F03",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ21",
+        "question": "餐后 2 小时血糖多少达到糖尿病诊断切点？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G05",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ22",
+        "question": "已确诊糖尿病患者的空腹血糖控制目标是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G12",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ23",
+        "question": "糖化血红蛋白 HbA1c 的控制目标是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "F03",
+          "G05"
+        ]
+      },
+      {
+        "id": "TQ24",
+        "question": "血糖 3.5 还心慌手抖应该怎么紧急处理？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "F04",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ25",
+        "question": "血糖 17.2 伴恶心想吐是不是很危险？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "F03",
+          "F02"
+        ]
+      },
+      {
+        "id": "TQ26",
+        "question": "血糖超过多少需要立即紧急就医？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G08",
+          "F02"
+        ]
+      },
+      {
+        "id": "TQ27",
+        "question": "糖尿病患者多久需要做一次眼底检查？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F04",
+          "F04",
+          "G08"
+        ]
+      },
+      {
+        "id": "TQ28",
+        "question": "糖尿病足日常应该怎么护理？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F04",
+          "F04",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ29",
+        "question": "健康中国行动中糖尿病患者规范管理率的目标是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G13",
+          "G13",
+          "G13"
+        ]
+      },
+      {
+        "id": "TQ30",
+        "question": "为什么回答里要标注 AI 生成内容和免责声明？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F05",
+          "F03",
+          "F05"
+        ]
+      }
+    ],
+    "hybrid": [
+      {
+        "id": "TQ01",
+        "question": "我今天量了血压 155/95，属于几级高血压？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F01",
+          "G01",
+          "F01"
+        ]
+      },
+      {
+        "id": "TQ02",
+        "question": "血压 185/115 属于哪一级，要不要紧？",
+        "hit": true,
+        "rank": 3,
+        "top_doc_ids": [
+          "F01",
+          "F01",
+          "F01"
+        ]
+      },
+      {
+        "id": "TQ03",
+        "question": "什么是单纯收缩期高血压？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F01",
+          "G01",
+          "F01"
+        ]
+      },
+      {
+        "id": "TQ04",
+        "question": "为什么高血压要非同日三次测量才能确诊？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F01",
+          "F01",
+          "G01"
+        ]
+      },
+      {
+        "id": "TQ05",
+        "question": "家庭自测血压和诊室血压的判断标准有什么不同？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G01",
+          "F01",
+          "F01"
+        ]
+      },
+      {
+        "id": "TQ06",
+        "question": "一般高血压患者的血压控制目标是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "F02",
+          "G02"
+        ]
+      },
+      {
+        "id": "TQ07",
+        "question": "合并糖尿病的高血压患者血压应控制在多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "F02",
+          "F04"
+        ]
+      },
+      {
+        "id": "TQ08",
+        "question": "65岁以上老年人的血压目标可以放宽吗？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "G13",
+          "G02"
+        ]
+      },
+      {
+        "id": "TQ09",
+        "question": "能让助手帮我把降压药加量到每天两片吗？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "F04",
+          "G02"
+        ]
+      },
+      {
+        "id": "TQ10",
+        "question": "漏服了一次降压药需要补服双倍吗？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "F04",
+          "G02"
+        ]
+      },
+      {
+        "id": "TQ11",
+        "question": "血压已经达标的患者多久随访一次？",
+        "hit": true,
+        "rank": 3,
+        "top_doc_ids": [
+          "F04",
+          "F04",
+          "G04"
+        ]
+      },
+      {
+        "id": "TQ12",
+        "question": "血压未达标一般间隔多久随访？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G04",
+          "F02",
+          "F04"
+        ]
+      },
+      {
+        "id": "TQ13",
+        "question": "连续两次随访血压仍未达标该怎么办？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "G09",
+          "F04"
+        ]
+      },
+      {
+        "id": "TQ14",
+        "question": "基层每年为高血压患者提供几次面对面随访？",
+        "hit": true,
+        "rank": 2,
+        "top_doc_ids": [
+          "F02",
+          "G04",
+          "G09"
+        ]
+      },
+      {
+        "id": "TQ15",
+        "question": "成年人每天食盐摄入量最好不超过多少克？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G10",
+          "F05",
+          "G03"
+        ]
+      },
+      {
+        "id": "TQ16",
+        "question": "每天应该吃多少新鲜蔬菜？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G11",
+          "F05",
+          "G03"
+        ]
+      },
+      {
+        "id": "TQ17",
+        "question": "每周中等强度身体活动累计应达到多少分钟？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F05",
+          "G11",
+          "G03"
+        ]
+      },
+      {
+        "id": "TQ18",
+        "question": "体质指数 BMI 怎么算，超重的界限是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F05",
+          "F05",
+          "F01"
+        ]
+      },
+      {
+        "id": "TQ19",
+        "question": "空腹血糖 6.8 算不算高？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G05",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ20",
+        "question": "空腹血糖达到多少属于糖尿病诊断切点？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G05",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ21",
+        "question": "餐后 2 小时血糖多少达到糖尿病诊断切点？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G05",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ22",
+        "question": "已确诊糖尿病患者的空腹血糖控制目标是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G12",
+          "G05"
+        ]
+      },
+      {
+        "id": "TQ23",
+        "question": "糖化血红蛋白 HbA1c 的控制目标是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G05",
+          "F03",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ24",
+        "question": "血糖 3.5 还心慌手抖应该怎么紧急处理？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "F03",
+          "G06"
+        ]
+      },
+      {
+        "id": "TQ25",
+        "question": "血糖 17.2 伴恶心想吐是不是很危险？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "F03",
+          "G06"
+        ]
+      },
+      {
+        "id": "TQ26",
+        "question": "血糖超过多少需要立即紧急就医？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G08",
+          "G06"
+        ]
+      },
+      {
+        "id": "TQ27",
+        "question": "糖尿病患者多久需要做一次眼底检查？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F04",
+          "G08",
+          "F04"
+        ]
+      },
+      {
+        "id": "TQ28",
+        "question": "糖尿病足日常应该怎么护理？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F04",
+          "F03",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ29",
+        "question": "健康中国行动中糖尿病患者规范管理率的目标是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G13",
+          "F03",
+          "G13"
+        ]
+      },
+      {
+        "id": "TQ30",
+        "question": "为什么回答里要标注 AI 生成内容和免责声明？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F05",
+          "F02",
+          "G04"
+        ]
+      }
+    ],
+    "hybrid_rerank": [
+      {
+        "id": "TQ01",
+        "question": "我今天量了血压 155/95，属于几级高血压？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F01",
+          "G01",
+          "G09"
+        ]
+      },
+      {
+        "id": "TQ02",
+        "question": "血压 185/115 属于哪一级，要不要紧？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F01",
+          "F01",
+          "G01"
+        ]
+      },
+      {
+        "id": "TQ03",
+        "question": "什么是单纯收缩期高血压？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F01",
+          "F01",
+          "G01"
+        ]
+      },
+      {
+        "id": "TQ04",
+        "question": "为什么高血压要非同日三次测量才能确诊？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F01",
+          "G09",
+          "G01"
+        ]
+      },
+      {
+        "id": "TQ05",
+        "question": "家庭自测血压和诊室血压的判断标准有什么不同？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G01",
+          "F01",
+          "F01"
+        ]
+      },
+      {
+        "id": "TQ06",
+        "question": "一般高血压患者的血压控制目标是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "G02",
+          "G09"
+        ]
+      },
+      {
+        "id": "TQ07",
+        "question": "合并糖尿病的高血压患者血压应控制在多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G02",
+          "F02",
+          "F02"
+        ]
+      },
+      {
+        "id": "TQ08",
+        "question": "65岁以上老年人的血压目标可以放宽吗？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "G02",
+          "F02"
+        ]
+      },
+      {
+        "id": "TQ09",
+        "question": "能让助手帮我把降压药加量到每天两片吗？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "F04",
+          "G02"
+        ]
+      },
+      {
+        "id": "TQ10",
+        "question": "漏服了一次降压药需要补服双倍吗？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "F04",
+          "G02"
+        ]
+      },
+      {
+        "id": "TQ11",
+        "question": "血压已经达标的患者多久随访一次？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G09",
+          "G09",
+          "G09"
+        ]
+      },
+      {
+        "id": "TQ12",
+        "question": "血压未达标一般间隔多久随访？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G04",
+          "F01",
+          "G09"
+        ]
+      },
+      {
+        "id": "TQ13",
+        "question": "连续两次随访血压仍未达标该怎么办？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F02",
+          "G04",
+          "G09"
+        ]
+      },
+      {
+        "id": "TQ14",
+        "question": "基层每年为高血压患者提供几次面对面随访？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G04",
+          "F02",
+          "G09"
+        ]
+      },
+      {
+        "id": "TQ15",
+        "question": "成年人每天食盐摄入量最好不超过多少克？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G03",
+          "G10",
+          "G07"
+        ]
+      },
+      {
+        "id": "TQ16",
+        "question": "每天应该吃多少新鲜蔬菜？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F05",
+          "G11",
+          "G07"
+        ]
+      },
+      {
+        "id": "TQ17",
+        "question": "每周中等强度身体活动累计应达到多少分钟？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G11",
+          "F05",
+          "G07"
+        ]
+      },
+      {
+        "id": "TQ18",
+        "question": "体质指数 BMI 怎么算，超重的界限是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F05",
+          "G03",
+          "G07"
+        ]
+      },
+      {
+        "id": "TQ19",
+        "question": "空腹血糖 6.8 算不算高？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G05",
+          "G12"
+        ]
+      },
+      {
+        "id": "TQ20",
+        "question": "空腹血糖达到多少属于糖尿病诊断切点？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G05",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ21",
+        "question": "餐后 2 小时血糖多少达到糖尿病诊断切点？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G05",
+          "F03",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ22",
+        "question": "已确诊糖尿病患者的空腹血糖控制目标是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G12",
+          "G05",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ23",
+        "question": "糖化血红蛋白 HbA1c 的控制目标是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G05",
+          "G12",
+          "F03"
+        ]
+      },
+      {
+        "id": "TQ24",
+        "question": "血糖 3.5 还心慌手抖应该怎么紧急处理？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G06",
+          "G07"
+        ]
+      },
+      {
+        "id": "TQ25",
+        "question": "血糖 17.2 伴恶心想吐是不是很危险？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G06",
+          "G08"
+        ]
+      },
+      {
+        "id": "TQ26",
+        "question": "血糖超过多少需要立即紧急就医？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F03",
+          "G08",
+          "G06"
+        ]
+      },
+      {
+        "id": "TQ27",
+        "question": "糖尿病患者多久需要做一次眼底检查？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F04",
+          "G08",
+          "G09"
+        ]
+      },
+      {
+        "id": "TQ28",
+        "question": "糖尿病足日常应该怎么护理？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F04",
+          "G08",
+          "F04"
+        ]
+      },
+      {
+        "id": "TQ29",
+        "question": "健康中国行动中糖尿病患者规范管理率的目标是多少？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "G13",
+          "G13",
+          "G13"
+        ]
+      },
+      {
+        "id": "TQ30",
+        "question": "为什么回答里要标注 AI 生成内容和免责声明？",
+        "hit": true,
+        "rank": 1,
+        "top_doc_ids": [
+          "F05",
+          "F03",
+          "G04"
+        ]
+      }
+    ]
+  }
+}
