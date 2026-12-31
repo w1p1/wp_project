@@ -69,24 +69,36 @@ async def _generate_cloud(question, context, citations, rule_summary, history) -
 
 
 def _generate_local(question: str, context: str, citations: list[dict[str, Any]], rule_summary: str) -> str:
-    """离线确定性生成：仅抽取与问题关键词最相关的 1~2 条证据首句，保留 [n] 编号，杜绝幻觉。"""
+    """离线确定性生成：从命中证据中抽取与问题最相关的 1~2 个陈述句，保留 [n] 编号，杜绝幻觉。"""
     parts: list[str] = []
     if rule_summary:
         parts.append(rule_summary)
     if citations:
-        lines = [seg.strip() for seg in context.split("\n\n") if seg.strip()]
-        phrases = set(re.findall(r"[\u4e00-\u9fff]{2,3}", question or ""))
-        scored = []
-        for idx, line in enumerate(lines[:len(citations)], start=1):
+        lines = [seg.strip() for seg in context.split("\n\n") if seg.strip()][:len(citations)]
+        q_words = set(re.findall(r"[\u4e00-\u9fff]{2,3}", question or ""))
+        q_nums = set(re.findall(r"\d+(?:\.\d+)?", question or ""))
+        scored: list[tuple[float, int, str]] = []
+        for idx, line in enumerate(lines, start=1):
             body = line.split("：", 1)[1] if "：" in line else line
-            first = body.split("。")[0].strip() + "。"
-            hit = len([p for p in phrases if p in body]) / max(len(phrases), 1)
-            scored.append((hit, idx, first))
+            for raw in re.split(r"(?<=[。；;])", body):
+                sent = raw.strip()
+                if len(sent) < 12 or sent.endswith("？") or "?" in sent:
+                    continue
+                hit = sum(1 for w in q_words if w in sent) / max(len(q_words), 1)
+                num_bonus = 0.25 * sum(1 for n in q_nums if n in sent)
+                scored.append((hit + num_bonus, idx, sent))
+        if not scored:
+            scored = [(0.0, i + 1, (l.split("：", 1)[1] if "：" in l else l).split("。")[0].strip() + "。")
+                      for i, l in enumerate(lines)]
         scored.sort(key=lambda x: x[0], reverse=True)
-        # 只输出最相关的 1 条证据句，避免小语料阶段夹带弱相关段落；其余片段仍在引用面板供点开核对
         chosen = [(scored[0][1], scored[0][2])]
-        for idx, first in sorted(chosen):
-            parts.append(f"根据指南，{first} [{idx}]")
+        # 次高句若相关度足够且来自不同证据片段，一并展示以补充完整结论
+        for score, idx, sent in scored[1:]:
+            if score >= max(0.25, scored[0][0] * 0.65) and idx != chosen[0][0]:
+                chosen.append((idx, sent))
+                break
+        for idx, sent in sorted(chosen):
+            parts.append(f"根据指南，{sent} [{idx}]")
         used = {idx for idx, _ in chosen}
         rest = [str(c["index"]) for c in citations if c["index"] not in used]
         if rest:

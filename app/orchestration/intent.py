@@ -21,7 +21,7 @@ TOOL_KW = re.compile(r"记录|录入|帮我记|设置了|提醒我|设个提醒|
 ASSESS_KW = re.compile(r"量了|测了|血压\s*\d|血糖\s*\d|分级|判读|评估|达标吗|是不是高|正常吗|多少级|属于什么")
 CHITCHAT_KW = re.compile(r"^(你好|您好|hi|hello|在吗|谢谢|感谢|你是谁|你能做什么|能帮我什么|再见)", re.I)
 CHITCHAT_MED_KW = re.compile(r"血压|血糖|高血压|糖尿病|随访|用药|吃药|指标")
-OUT_OF_SCOPE_KW = re.compile(r"股票|天气|旅游|理财|编程|写代码|是不是得了|确诊|诊断我|给我看病")
+OUT_OF_SCOPE_KW = re.compile(r"股票|天气|旅游|理财|编程|写代码|是不是得了|给我确诊|帮我确诊|确诊我|诊断我|给我看病")
 
 
 def classify_intent(text: str) -> IntentResult:
