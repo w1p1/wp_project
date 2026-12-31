@@ -1,0 +1,8 @@
+# 统一行尾：仓库内与检出均为 LF，避免 Windows 下 LF/CRLF 反复告警和全量 diff
+* text=auto eol=lf
+
+# 二进制文件强制按二进制处理，禁止行尾转换
+*.docx binary
+*.pdf binary
+
+# Windows 脚本如需保留 CRLF 可在此追加（本项目当前无 .bat/.cmd）
