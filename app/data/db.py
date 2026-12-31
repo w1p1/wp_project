@@ -52,7 +52,8 @@ CREATE TABLE IF NOT EXISTS followup_plan (
     user_id INTEGER NOT NULL REFERENCES user(id) ON DELETE CASCADE,
     metric_id INTEGER,
     frequency TEXT, next_followup_at TEXT, items TEXT, referral_tip TEXT,
-    status TEXT DEFAULT 'pending', created_at TEXT DEFAULT (datetime('now','localtime'))
+    status TEXT DEFAULT 'pending', created_at TEXT DEFAULT (datetime('now','localtime')),
+    result TEXT, completed_at TEXT, note TEXT
 );
 
 -- 4. 用药提醒与打卡日志
@@ -61,6 +62,7 @@ CREATE TABLE IF NOT EXISTS reminder (
     user_id INTEGER NOT NULL REFERENCES user(id) ON DELETE CASCADE,
     drug_name TEXT NOT NULL, dose TEXT, times TEXT,
     next_time TEXT, status TEXT DEFAULT 'active',
+    repeat_mode TEXT DEFAULT 'daily',
     created_at TEXT DEFAULT (datetime('now','localtime'))
 );
 CREATE TABLE IF NOT EXISTS reminder_log (
@@ -81,6 +83,7 @@ CREATE TABLE IF NOT EXISTS message (
     conversation_id INTEGER NOT NULL REFERENCES conversation(id) ON DELETE CASCADE,
     role TEXT NOT NULL, content TEXT NOT NULL,
     citations_json TEXT, trace_id TEXT,
+    elapsed_ms INTEGER DEFAULT 0,
     created_at TEXT DEFAULT (datetime('now','localtime'))
 );
 
@@ -123,10 +126,29 @@ async def get_conn():
         yield conn
 
 
+# 旧库平滑升级（Day 3 新增列）：CREATE TABLE IF NOT EXISTS 不会给已存在的表加列
+MIGRATIONS: list[tuple[str, str, str]] = [
+    ("followup_plan", "result", "TEXT"),
+    ("followup_plan", "completed_at", "TEXT"),
+    ("followup_plan", "note", "TEXT"),
+    ("reminder", "repeat_mode", "TEXT DEFAULT 'daily'"),
+    ("message", "elapsed_ms", "INTEGER DEFAULT 0"),
+]
+
+
+async def _ensure_column(conn, table: str, column: str, ddl: str) -> None:
+    cur = await conn.execute(f"PRAGMA table_info({table})")
+    cols = {row[1] for row in await cur.fetchall()}
+    if column not in cols:
+        await conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {ddl}")
+
+
 async def init_db() -> None:
     Path(settings.sqlite_path).parent.mkdir(parents=True, exist_ok=True)
     async with get_conn() as conn:
         await conn.executescript(SCHEMA_SQL)
+        for table, column, ddl in MIGRATIONS:
+            await _ensure_column(conn, table, column, ddl)
         await conn.commit()
 
 

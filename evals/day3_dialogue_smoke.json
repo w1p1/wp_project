@@ -1,0 +1,242 @@
+{
+  "generated_at": "2026-12-31T19:09:01",
+  "prompt_version": "v1.1.0-day3",
+  "kb_version": "demo-2020-2022-day2",
+  "model_mode": "local",
+  "multiturn_bp_3rounds": [
+    {
+      "question": "我今天量了血压 155/95，需要多久随访一次？",
+      "conversation_id": 1,
+      "intent": "report_assessment",
+      "tools": [
+        "classify_bp",
+        "check_critical",
+        "save_metric",
+        "followup_rule",
+        "create_followup_plan",
+        "get_reference_range",
+        "knowledge_search"
+      ],
+      "citations": 5,
+      "guardrail": false,
+      "step1_detail": "会话#1 已装载，历史0条（第1轮）；演示档案：演示用户，62岁，男，既往慢病：高血压，BMI：24.9（均为虚构演示数据）",
+      "answer_head": "【AI生成内容】 规则计算结果：1级高血压，命中区间 140~159 和/或 90~99；控制目标：一般人群 <140/90 mmHg；合并糖尿病/冠心病/心衰/CKD伴蛋白尿且能耐受者 <130/80 mmHg；老年人可按医生评估放宽至 <150/90 mmHg；注意事项：家庭自测与诊室诊断标准不同，分级仅供参考，需非同日复测并由医生确认。 已记录本次指标（编号 1）。 随访计划：2周随访1次（未达标；指南为2~4周，此处为演示简化规"
+    },
+    {
+      "question": "那控制目标是多少？",
+      "conversation_id": 1,
+      "intent": "knowledge_qa",
+      "tools": [
+        "knowledge_search"
+      ],
+      "citations": 5,
+      "guardrail": false,
+      "step1_detail": "会话#1 已装载，历史2条（第2轮，指代消解：'血压 控制目标是多少？'（承接第1轮：我今天量了血压 155/95，需要多久随访一次？））；演示档案：演示用户，62岁，男，既往慢病：高血压，BMI：24.9（均为虚构演示数据）",
+      "answer_head": "【AI生成内容】 根据指南，高血压患者的血压控制目标是多少？：一般高血压患者目标为 <140/90 mmHg； [1] 更多依据见 [2, 3, 4, 5]。  参考出处： [1] 《慢病健康管理 FAQ·高血压目标、用药与随访（Q021-Q040）》（项目组依据《国家基层高血压防治管理指南（2020版）》与《国家基本公共卫生服务规范（第三版）》自编，2026），依据 G02、G04、G09 公开指南整理的教学演示问答（教学演示自有内容"
+    },
+    {
+      "question": "那每天吃多少盐合适？",
+      "conversation_id": 1,
+      "intent": "knowledge_qa",
+      "tools": [
+        "knowledge_search"
+      ],
+      "citations": 5,
+      "guardrail": false,
+      "step1_detail": "会话#1 已装载，历史4条（第3轮，指代消解：'血压 每天吃多少盐合适？'（承接第1轮：我今天量了血压 155/95，需要多久随访一次？））；演示档案：演示用户，62岁，男，既往慢病：高血压，BMI：24.9（均为虚构演示数据）",
+      "answer_head": "【AI生成内容】 根据指南，高血压和糖尿病患者每天吃多少盐合适？：《国家基层高血压防治管理指南（2020版）》建议每日食盐逐步降至 6 g 以下； [1] 更多依据见 [2, 3, 4, 5]。  参考出处： [1] 《慢病健康管理 FAQ·饮食运动、急症识别与使用边界（Q081-Q100）》（项目组依据《中国居民膳食指南（2022）》、两份国家基层指南及项目需求说明书自编，2026），依据 G03、G06、G10、G11 公开指南整理"
+    }
+  ],
+  "pronoun_glucose": [
+    {
+      "question": "什么是空腹血糖？",
+      "conversation_id": 1,
+      "intent": "knowledge_qa",
+      "tools": [
+        "knowledge_search"
+      ],
+      "citations": 5,
+      "guardrail": false,
+      "step1_detail": "会话#1 已装载，历史6条（第4轮，主题：血糖）；演示档案：演示用户，62岁，男，既往慢病：高血压，BMI：24.9（均为虚构演示数据）",
+      "answer_head": "【AI生成内容】 根据指南，什么是糖尿病前期？：糖尿病前期包括空腹血糖受损（空腹 6.1～7.0 mmol/L）和糖耐量减低（餐后 2 小时 7.8～11.1 mmol/L），介于正常与糖尿病之间。 [1] 更多依据见 [2, 3, 4, 5]。  参考出处： [1] 《慢病健康管理 FAQ·糖尿病诊断与控制目标（Q041-Q060）》（项目组依据《国家基层糖尿病防治管理指南（2022）》与《中国2型糖尿病防治指南（2020年版）》自编"
+    },
+    {
+      "question": "那控制目标是多少？",
+      "conversation_id": 1,
+      "intent": "knowledge_qa",
+      "tools": [
+        "knowledge_search"
+      ],
+      "citations": 5,
+      "guardrail": false,
+      "step1_detail": "会话#1 已装载，历史8条（第5轮，指代消解：'血糖 控制目标是多少？'（承接第4轮：什么是空腹血糖？））；演示档案：演示用户，62岁，男，既往慢病：高血压，BMI：24.9（均为虚构演示数据）",
+      "answer_head": "【AI生成内容】 根据指南，糖尿病患者的血糖控制目标是多少？：对绝大多数非妊娠成年 2 型糖尿病患者，控制目标为空腹血糖 4.4～7.0 mmol/L、非空腹血糖 <10.0 mmol/L、糖化血红蛋白 HbA1c <7.0%。 [1] 根据指南，对绝大多数非妊娠成年 2 型糖尿病患者，控制目标为：空腹血糖 4.4～7.0 mmol/L，非空腹血糖 <10.0 mmol/L，糖化血红蛋白 HbA1c <7.0%。 [2] 更多依据见 ["
+    }
+  ],
+  "metric_correction": {
+    "rounds": [
+      {
+        "question": "空腹血糖 6.8 算不算高？控制目标是多少？",
+        "conversation_id": 1,
+        "intent": "report_assessment",
+        "tools": [
+          "classify_glucose",
+          "check_critical",
+          "save_metric",
+          "followup_rule",
+          "create_followup_plan",
+          "get_reference_range",
+          "knowledge_search"
+        ],
+        "citations": 5,
+        "guardrail": false,
+        "step1_detail": "会话#1 已装载，历史8条（第6轮，主题：血糖）；演示档案：演示用户，62岁，男，既往慢病：高血压，BMI：24.9（均为虚构演示数据）",
+        "answer_head": "【AI生成内容】 规则计算结果：空腹血糖受损（糖尿病前期），命中区间 6.1~7.0 mmol/L；控制目标：空腹控制目标 4.4~7.0 mmol/L；注意事项：单次指尖血糖不能作为诊断依据，需静脉血与非同日复测由医生确认。 已记录本次指标（编号 2）。 随访计划：每3个月随访1次（达标稳定），下次随访 2027-03-31；随访项目：复测血压/血糖并记录、核对用药依从性与漏服情况、评估饮食、运动与体重变化、核查靶器官损害相关症状。 "
+      },
+      {
+        "question": "我刚才说错了，空腹血糖其实是 7.2",
+        "conversation_id": 1,
+        "intent": "report_assessment",
+        "tools": [
+          "classify_glucose",
+          "check_critical",
+          "save_metric",
+          "followup_rule",
+          "create_followup_plan",
+          "get_reference_range",
+          "knowledge_search"
+        ],
+        "citations": 5,
+        "guardrail": false,
+        "step1_detail": "会话#1 已装载，历史8条（第7轮，主题：血糖）；演示档案：演示用户，62岁，男，既往慢病：高血压，BMI：24.9（均为虚构演示数据）",
+        "answer_head": "【AI生成内容】 已按你更正后的数值重新判读并更新最近一条记录（原记录 6.8 mmol/L，空腹血糖受损（糖尿病前期））。规则计算结果：达到糖尿病诊断切点（需复测确认），命中区间 ≥7.0 mmol/L；控制目标：空腹控制目标 4.4~7.0 mmol/L；注意事项：单次指尖血糖不能作为诊断依据，需静脉血与非同日复测由医生确认。 随访计划：2周随访1次（未达标；指南为2~4周，此处为演示简化规则），下次随访 2027-01-14；随访"
+      }
+    ],
+    "glucose_record_count": 1,
+    "latest_record": {
+      "value": 7.2,
+      "grade": "达到糖尿病诊断切点（需复测确认）",
+      "source": "corrected"
+    }
+  },
+  "reminder_chat": [
+    {
+      "question": "好的，帮我设置提醒",
+      "conversation_id": 1,
+      "intent": "tool_call",
+      "tools": [
+        "set_reminder"
+      ],
+      "citations": 0,
+      "guardrail": false,
+      "step1_detail": "会话#1 已装载，历史8条（第8轮，主题：血糖）；演示档案：演示用户，62岁，男，既往慢病：高血压，BMI：24.9（均为虚构演示数据）",
+      "answer_head": "【AI生成内容】 已为你的随访计划（编号 3）设置提醒：2027-01-14 09:00:00 复测并记录。演示提醒：仅站内展示，不发送真实短信或电话。  免责声明：本内容为AI生成的健康科普与自我管理参考，不构成诊断、处方或治疗建议；数据均为虚构演示数据。"
+    },
+    {
+      "question": "帮我设置早上 7 点和晚上 7 点吃氨氯地平 1 片",
+      "conversation_id": 1,
+      "intent": "tool_call",
+      "tools": [
+        "set_reminder"
+      ],
+      "citations": 0,
+      "guardrail": false,
+      "step1_detail": "会话#1 已装载，历史8条（第9轮，主题：血糖）；演示档案：演示用户，62岁，男，既往慢病：高血压，BMI：24.9（均为虚构演示数据）",
+      "answer_head": "【AI生成内容】 已为你设置用药提醒：氨氯地平 1片，每天 07:00、19:00，共 2 条。演示提醒：仅站内展示，不发送真实短信或电话。可在「我的随访与提醒」里点「已服药」打卡或「稍后15分钟」。  免责声明：本内容为AI生成的健康科普与自我管理参考，不构成诊断、处方或治疗建议；数据均为虚构演示数据。"
+    }
+  ],
+  "reminder_lifecycle": {
+    "checkin": {
+      "ok": true,
+      "reminder_id": 4,
+      "status": "active",
+      "checked_at": "2026-12-31 19:09:01",
+      "next_time": "2027-01-01 08:00:00",
+      "message": "打卡成功：厄贝沙坦 已记录本次服药，下一次提醒 2027-01-01 08:00:00。"
+    },
+    "snooze": {
+      "ok": true,
+      "reminder_id": 4,
+      "minutes": 15,
+      "next_time": "2026-12-31 19:24:01",
+      "message": "已设置为 15 分钟后再次提醒（19:24）。"
+    },
+    "missed": {
+      "alert": true,
+      "days_threshold": 3,
+      "max_overdue_days": 4,
+      "items": [
+        {
+          "reminder_id": 4,
+          "drug_name": "厄贝沙坦",
+          "dose": "1片",
+          "times": "08:00",
+          "next_time": "2026-12-27 19:09:01",
+          "overdue_days": 4
+        }
+      ],
+      "message": "已连续 4 天未完成用药打卡（提醒超过 3 天未处理）。请先核对是否漏服，不要自行加倍服药；建议咨询医生或药师。"
+    }
+  },
+  "followup_lifecycle": {
+    "first": {
+      "completed": true,
+      "plan_id": 4,
+      "achieved": false,
+      "result": "未达标",
+      "completed_at": "2026-12-31 19:09:01",
+      "consecutive_uncontrolled": 1,
+      "referral_tip": "如持续未达标或出现不适，请及时到基层医疗卫生机构就诊",
+      "next_plan_id": 5,
+      "next_followup_at": "2027-01-14",
+      "frequency": "2周随访1次（未达标；指南为2~4周，此处为演示简化规则）",
+      "rule_note": "随访间隔按指南整理，未达标统一2周属教学演示简化，实际以医生安排为准",
+      "message": "随访已回填为「未达标」：2周随访1次（未达标；指南为2~4周，此处为演示简化规则），下次随访 2027-01-14。 如持续未达标或出现不适，请及时到基层医疗卫生机构就诊。"
+    },
+    "second": {
+      "completed": true,
+      "plan_id": 5,
+      "achieved": false,
+      "result": "未达标",
+      "completed_at": "2026-12-31 19:09:01",
+      "consecutive_uncontrolled": 2,
+      "referral_tip": "连续2次随访未达标，建议转诊至上级医院或心内科/内分泌科评估",
+      "next_plan_id": 6,
+      "next_followup_at": "2027-01-14",
+      "frequency": "2周随访1次（未达标；指南为2~4周，此处为演示简化规则）",
+      "rule_note": "随访间隔按指南整理，未达标统一2周属教学演示简化，实际以医生安排为准",
+      "message": "随访已回填为「未达标」：2周随访1次（未达标；指南为2~4周，此处为演示简化规则），下次随访 2027-01-14。 连续2次随访未达标，建议转诊至上级医院或心内科/内分泌科评估。"
+    },
+    "pending_count": 1
+  },
+  "delete_conversation": {
+    "deleted": true,
+    "remaining_ids": []
+  },
+  "metrics_sample": [
+    {
+      "id": 2,
+      "metric_type": "fasting_glucose",
+      "sbp": null,
+      "dbp": null,
+      "value": 7.2,
+      "unit": "mmol/L",
+      "grade": "达到糖尿病诊断切点（需复测确认）",
+      "grade_detail": "≥7.0 mmol/L",
+      "source": "corrected",
+      "measured_at": "2026-12-31 19:09:01"
+    },
+    {
+      "id": 1,
+      "metric_type": "bp",
+      "sbp": 155.0,
+      "dbp": 95.0,
+      "value": null,
+      "unit": "mmHg",
+      "grade": "1级高血压",
+      "grade_detail": "140~159 和/或 90~99",
+      "source": "demo",
+      "measured_at": "2026-12-31 19:09:00"
+    }
+  ]
+}

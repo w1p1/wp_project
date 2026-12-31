@@ -105,10 +105,11 @@ def _generate_local(question: str, context: str, citations: list[dict[str, Any]]
             parts.append(f"更多依据见 [{', '.join(rest)}]。")
     if not parts:
         return "当前知识库中没有与你的问题直接相关的权威证据，暂不能给出可靠回答。请换个问法，或咨询医生。"
-    parts.append("\n参考出处：")
-    for c in citations:
-        meta = "，".join(x for x in (c.get("publisher"), str(c.get("year"))) if x)
-        parts.append(f"[{c['index']}] 《{c['doc_title']}》{('（' + meta + '）') if meta else ''}，{c.get('source','')}（{c.get('license','')}）")
+    if citations:
+        parts.append("\n参考出处：")
+        for c in citations:
+            meta = "，".join(x for x in (c.get("publisher"), str(c.get("year"))) if x)
+            parts.append(f"[{c['index']}] 《{c['doc_title']}》{('（' + meta + '）') if meta else ''}，{c.get('source','')}（{c.get('license','')}）")
     return "\n".join(parts)
 
 

@@ -55,6 +55,17 @@
   .cite .snippet{color:var(--muted);font-size:11.5px;margin-top:4px;display:none}
   .cite.open .snippet{display:block}
   .empty{color:var(--muted);font-size:12px;text-align:center;padding:30px 10px}
+  .conv{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-bottom:8px;cursor:pointer;font-size:12.5px;background:#fff}
+  .conv:hover{border-color:var(--brand);background:var(--brand-soft)}
+  .conv small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+  .conv .del{color:var(--muted);font-weight:700;padding:0 4px;border-radius:4px;flex:0 0 auto}
+  .conv .del:hover{color:var(--red);background:var(--red-soft)}
+  .care-item{border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-bottom:8px;font-size:12px}
+  .care-item small{color:var(--muted);font-size:11px}
+  .actions{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+  .actions button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 7px;font-size:11px;cursor:pointer;color:var(--brand)}
+  .actions button:hover{background:var(--brand-soft);border-color:var(--brand)}
+  .alertbox{border:1px solid #fecdca;background:var(--red-soft);color:#912018;border-radius:8px;padding:7px 9px;font-size:11.5px;margin-bottom:8px}
   @media(max-width:1100px){.layout{grid-template-columns:1fr;height:auto}.panel{min-height:260px}}
 </style>
 </head>
@@ -70,8 +81,10 @@
   <section class="panel">
     <h2>演示用例（覆盖四类意图 + 护栏）</h2>
     <div class="scroll" id="samples"></div>
-    <h2>会话历史</h2>
-    <div class="scroll" id="conversations" style="max-height:220px"></div>
+    <h2>会话历史（点开续聊 / × 删除）</h2>
+    <div class="scroll" id="conversations" style="max-height:150px"></div>
+    <h2>我的随访与提醒</h2>
+    <div class="scroll" id="care" style="max-height:230px"><div class="empty">暂无随访或提醒</div></div>
   </section>
 
   <section class="panel">
@@ -106,6 +119,20 @@ const stepsEl = document.getElementById('steps');
 const citeEl = document.getElementById('citations');
 const input = document.getElementById('input');
 const sendBtn = document.getElementById('send');
+let currentCid = null;
+
+const MULTI_SCRIPT = [
+  "我今天量了血压 155/95，需要多久随访一次？",
+  "那控制目标是多少？",
+  "那每天吃多少盐合适？"
+];
+async function runMulti(){
+  currentCid = null; chat.innerHTML = '';
+  for (const q of MULTI_SCRIPT){
+    await ask(q);
+    await new Promise(r => setTimeout(r, 250));
+  }
+}
 
 function esc(s){return (s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function fmt(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\[(\d+)\]/g,'<b style="color:var(--brand)">[$1]</b>');}
@@ -114,25 +141,74 @@ document.getElementById('samples').innerHTML = SAMPLES.map(([q,t],i)=>
   `<button class="sample" data-q="${esc(q)}">${esc(q)}<small>${esc(t)}</small></button>`).join('');
 
 document.querySelectorAll('.sample').forEach(b=>b.onclick=()=>{input.value=b.dataset.q;ask();});
+const multiBtn = document.createElement('button');
+multiBtn.className = 'sample';
+multiBtn.innerHTML = '&#9654; 多轮追问演示（连续 3 轮 · 同一会话）<small>血压 155/95 → 控制目标 → 每天盐吃多少（指代消解）</small>';
+multiBtn.onclick = runMulti;
+document.getElementById('samples').prepend(multiBtn);
 
 async function loadMeta(){
   try{
     const r=await fetch('/health');const h=await r.json();
     document.getElementById('status').textContent =
       `RAG切片 ${h.rag_chunks} · ${h.model_mode==='local'?'离线降级模式':'云端模型'} · 向量库 ${h.vector_store.mode} · ${h.prompt_version}`;
-    loadConversations();
+    loadConversations(); loadCare();
   }catch(e){document.getElementById('status').textContent='服务不可用';}
 }
 async function loadConversations(){
   try{
     const r=await fetch('/api/v1/conversations');const d=await r.json();
-    document.getElementById('conversations').innerHTML = d.items.length
-      ? d.items.map(c=>`<button class="sample" data-cid="${c.id}">#${c.id} ${esc(c.title)}<small>${esc(c.created_at)}</small></button>`).join('')
+    const box=document.getElementById('conversations');
+    box.innerHTML = d.items.length
+      ? d.items.map(c=>`<div class="conv" data-cid="${c.id}"><span>#${c.id} ${esc(c.title)}<small>${esc(c.created_at)}</small></span><b class="del" data-del="${c.id}" title="删除会话">×</b></div>`).join('')
       : '<div class="empty">暂无会话</div>';
-    document.querySelectorAll('[data-cid]').forEach(b=>b.onclick=async()=>{
-      const r=await fetch(`/api/v1/conversations/${b.dataset.cid}/messages`);const d=await r.json();
+    box.querySelectorAll('[data-cid]').forEach(el=>el.onclick=async()=>{
+      currentCid=Number(el.dataset.cid);
+      const r=await fetch(`/api/v1/conversations/${currentCid}/messages`);const d=await r.json();
       chat.innerHTML='';
       d.items.forEach(m=>appendBubble(m.role,m.content,m.trace_id));
+    });
+    box.querySelectorAll('[data-del]').forEach(el=>el.onclick=async(ev)=>{
+      ev.stopPropagation();
+      const id=Number(el.dataset.del);
+      if(!confirm(`确定删除会话 #${id} 吗？删除后不可恢复。`)) return;
+      const resp=await fetch(`/api/v1/conversations/${id}`,{method:'DELETE'});
+      if(resp.ok && currentCid===id){currentCid=null;chat.innerHTML='<div class="empty">会话已删除，请选择其他会话或直接提问。</div>';}
+      loadConversations();
+    });
+  }catch(e){}
+}
+async function loadCare(){
+  const box=document.getElementById('care');
+  try{
+    const [f,r]=await Promise.all([
+      fetch('/api/v1/followups').then(x=>x.json()),
+      fetch('/api/v1/reminders').then(x=>x.json())
+    ]);
+    let h='';
+    if(r.missed && r.missed.alert){h+=`<div class="alertbox">⚠ ${esc(r.missed.message)}</div>`;}
+    (f.items||[]).filter(p=>p.status==='pending').slice(0,3).forEach(p=>{
+      h+=`<div class="care-item"><b>随访计划 #${p.id}</b> · 下次 ${esc(p.next_followup_at||'')}<br><small>${esc(p.frequency||'')}</small>
+        <div class="actions"><button data-act="done" data-id="${p.id}">完成随访（达标）</button><button data-act="fail" data-id="${p.id}">完成随访（未达标）</button></div></div>`;
+    });
+    (r.items||[]).filter(x=>x.status==='active').slice(0,4).forEach(x=>{
+      h+=`<div class="care-item"><b>${esc(x.drug_name)} ${esc(x.dose||'')}</b> · ${esc(x.times||'')} · ${esc(x.repeat_mode==='once'?'单次':'每天')}<br>
+        <small>下次提醒：${esc(x.next_time||'')}</small>
+        <div class="actions"><button data-act="checkin" data-id="${x.id}">已服药</button><button data-act="snooze" data-id="${x.id}">稍后 15 分钟</button></div></div>`;
+    });
+    box.innerHTML = h || '<div class="empty">暂无随访或提醒</div>';
+    box.querySelectorAll('button[data-act]').forEach(b=>b.onclick=async()=>{
+      const id=b.dataset.id, act=b.dataset.act;
+      try{
+        let res;
+        if(act==='checkin') res=await fetch(`/api/v1/reminders/${id}/checkin`,{method:'POST'});
+        else if(act==='snooze') res=await fetch(`/api/v1/reminders/${id}/snooze`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({minutes:15})});
+        else res=await fetch(`/api/v1/followups/${id}/complete`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({achieved:act==='done'})});
+        const d=await res.json();
+        if(!res.ok){ alert(d.detail||'操作失败'); }
+        else if(d.message){ alert(d.message); }
+        loadCare(); loadConversations();
+      }catch(e){ alert('操作失败，请检查服务状态'); }
     });
   }catch(e){}
 }
@@ -161,15 +237,18 @@ function renderCitations(cites){
   </div>`).join('');
   citeEl.querySelectorAll('.cite').forEach(c=>c.onclick=()=>c.classList.toggle('open'));
 }
-async function ask(){
-  const q=input.value.trim();if(!q)return;
-  input.value='';sendBtn.disabled=true;
+async function ask(qText){
+  const q=(qText!==undefined?qText:input.value).trim();if(!q)return;
+  if(qText===undefined) input.value='';
+  sendBtn.disabled=true;
   if(chat.querySelector('.empty'))chat.innerHTML='';
   appendBubble('user',q);
   try{
-    const r=await fetch('/api/v1/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:q})});
+    const body={question:q}; if(currentCid) body.conversation_id=currentCid;
+    const r=await fetch('/api/v1/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const d=await r.json();
     if(!r.ok){appendBubble('assistant','请求失败：'+esc(d.detail||r.status));return;}
+    currentCid=d.conversation_id;
     const el=appendBubble('assistant',d.answer,d.trace_id);
     const meta=document.createElement('div');meta.className='meta';
     meta.innerHTML=`<span>意图：${esc(d.intent)}</span><span>trace：${esc(d.trace_id)}</span>
@@ -177,7 +256,7 @@ async function ask(){
       ${d.guardrail&&d.guardrail.triggered?`<span style="color:var(--red)">护栏命中：${esc(d.guardrail.rule_code)}</span>`:''}`;
     el.appendChild(meta);
     meta.querySelector('.chip').onclick=()=>renderTrace(d.steps,d.trace_id);
-    renderTrace(d.steps,d.trace_id);renderCitations(d.citations);loadConversations();
+    renderTrace(d.steps,d.trace_id);renderCitations(d.citations);loadConversations();loadCare();
   }catch(e){appendBubble('assistant','网络异常，请检查服务状态（离线降级预案见 README）。');}
   finally{sendBtn.disabled=false;}
 }

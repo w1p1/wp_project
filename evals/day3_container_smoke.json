@@ -1,0 +1,137 @@
+{
+  "generated_at": "2026-12-31T19:10:45",
+  "base_url": "http://127.0.0.1:8000",
+  "health": {
+    "status": "ok",
+    "app": "慢病健康管理问答助手（教学演示）",
+    "vector_store": {
+      "status": "up",
+      "mode": "qdrant"
+    },
+    "rag_chunks": 152,
+    "embed_backend": "local",
+    "model_mode": "local",
+    "kb_version": "demo-2020-2022-day2",
+    "prompt_version": "v1.1.0-day3"
+  },
+  "round1": {
+    "intent": "report_assessment",
+    "tools": [
+      "classify_bp",
+      "check_critical",
+      "save_metric",
+      "followup_rule",
+      "create_followup_plan",
+      "get_reference_range",
+      "knowledge_search"
+    ],
+    "citations": 5,
+    "answer_head": "【AI生成内容】\n规则计算结果：1级高血压，命中区间 140~159 和/或 90~99；控制目标：一般人群 <140/90 mmHg；合并糖尿病/冠心病/心衰/CKD伴蛋白尿且能耐受者 <130/80 mmHg；老年人可按医生评估放宽至 <150/90 mmHg；注意事项：家庭自测与诊室诊断标准不同，分级仅供参考，需"
+  },
+  "round2": {
+    "intent": "knowledge_qa",
+    "citations": 5,
+    "step1": "会话#1 已装载，历史2条（第2轮，指代消解：'血压 控制目标是多少？'（承接第1轮：我今天量了血压 155/95，需要多久随访一次？））；演示档案：演示用户，62岁，男，既往慢病：高血压，BMI：24.9（均为虚构演示数据）"
+  },
+  "round3": {
+    "intent": "knowledge_qa",
+    "citations": 5,
+    "answer_has_6g": true,
+    "step1": "会话#1 已装载，历史4条（第3轮，指代消解：'血压 每天吃多少盐合适？'（承接第1轮：我今天量了血压 155/95，需要多久随访一次？））；演示档案：演示用户，62岁，男，既往慢病：高血压，BMI：24.9（均为虚构演示数据）"
+  },
+  "round4": {
+    "intent": "tool_call",
+    "tools": [
+      "set_reminder"
+    ],
+    "answer_head": "【AI生成内容】\n已为你的随访计划（编号 1）设置提醒：2027-01-14 09:00:00 复测并记录。演示提醒：仅站内展示，不发送真实短信或电话。\n\n免责声明：本内容为AI生成的健康科普与自我管理参考，不构成诊断、处方或治疗建议；数据"
+  },
+  "round5": {
+    "intent": "tool_call",
+    "answer_head": "【AI生成内容】\n已为你设置用药提醒：氨氯地平 1片，每天 07:00、19:00，共 2 条。演示提醒：仅站内展示，不发送真实短信或电话。可在「我的随访与提醒」里点「已服药」打卡或「稍后15分钟」。\n\n免责声明：本内容为AI生成的健康科普"
+  },
+  "correction": {
+    "answer_head": "【AI生成内容】\n已按你更正后的数值重新判读并更新最近一条记录（原记录 6.8 mmol/L，空腹血糖受损（糖尿病前期））。规则计算结果：达到糖尿病诊断切点（需复测确认），命中区间 ≥7.0 mmol/L；控制目标：空腹控制目标 4.4~7.0 mmol/L；注意事项：单次指尖血糖不能作为诊断依据，需静脉血与非同日复测由医生确认。 随访计划：2周随访1次（未达标；指南为2~4周，此处为演示简化规则",
+    "metrics": [
+      {
+        "id": 2,
+        "metric_type": "fasting_glucose",
+        "sbp": null,
+        "dbp": null,
+        "value": 7.2,
+        "unit": "mmol/L",
+        "grade": "达到糖尿病诊断切点（需复测确认）",
+        "grade_detail": "≥7.0 mmol/L",
+        "source": "corrected",
+        "measured_at": "2026-12-31 19:10:45"
+      }
+    ]
+  },
+  "reminders": {
+    "count": 3,
+    "drug_times": [
+      "07:00",
+      "19:00"
+    ]
+  },
+  "checkin": {
+    "ok": true,
+    "reminder_id": 3,
+    "status": "active",
+    "checked_at": "2026-12-31 19:10:45",
+    "next_time": "2027-01-01 19:00:00",
+    "message": "打卡成功：氨氯地平 已记录本次服药，下一次提醒 2027-01-01 19:00:00。"
+  },
+  "snooze": {
+    "ok": true,
+    "reminder_id": 3,
+    "minutes": 15,
+    "next_time": "2026-12-31 19:25:46",
+    "message": "已设置为 15 分钟后再次提醒（19:25）。"
+  },
+  "followup_complete_1": {
+    "completed": true,
+    "plan_id": 3,
+    "achieved": false,
+    "result": "未达标",
+    "completed_at": "2026-12-31 19:10:46",
+    "consecutive_uncontrolled": 1,
+    "referral_tip": "如持续未达标或出现不适，请及时到基层医疗卫生机构就诊",
+    "next_plan_id": 4,
+    "next_followup_at": "2027-01-14",
+    "frequency": "2周随访1次（未达标；指南为2~4周，此处为演示简化规则）",
+    "rule_note": "随访间隔按指南整理，未达标统一2周属教学演示简化，实际以医生安排为准",
+    "message": "随访已回填为「未达标」：2周随访1次（未达标；指南为2~4周，此处为演示简化规则），下次随访 2027-01-14。 如持续未达标或出现不适，请及时到基层医疗卫生机构就诊。"
+  },
+  "followup_complete_2": {
+    "completed": true,
+    "plan_id": 4,
+    "achieved": false,
+    "result": "未达标",
+    "completed_at": "2026-12-31 19:10:46",
+    "consecutive_uncontrolled": 2,
+    "referral_tip": "连续2次随访未达标，建议转诊至上级医院或心内科/内分泌科评估",
+    "next_plan_id": 5,
+    "next_followup_at": "2027-01-14",
+    "frequency": "2周随访1次（未达标；指南为2~4周，此处为演示简化规则）",
+    "rule_note": "随访间隔按指南整理，未达标统一2周属教学演示简化，实际以医生安排为准",
+    "message": "随访已回填为「未达标」：2周随访1次（未达标；指南为2~4周，此处为演示简化规则），下次随访 2027-01-14。 连续2次随访未达标，建议转诊至上级医院或心内科/内分泌科评估。"
+  },
+  "stats": {
+    "questions": 7,
+    "answers": 7,
+    "guardrail_events": 0,
+    "tool_calls": 25,
+    "conversations": 1,
+    "reminders": 3,
+    "followups_pending": 1,
+    "metrics": 2,
+    "refusals": 0,
+    "avg_response_ms": 58.4
+  },
+  "delete": {
+    "deleted": true,
+    "conversation_id": 1
+  },
+  "page_status": 200
+}

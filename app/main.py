@@ -8,6 +8,11 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.access.auth import authenticate, ensure_demo_user, hash_password
+from app.access.session import delete_conversation, list_conversations
+from app.capabilities.tools.followup import complete_followup, list_followups
+from app.capabilities.tools.reminder import (
+    checkin_reminder, list_metrics, list_reminders, missed_reminders, snooze_reminder,
+)
 from app.config import BASE_DIR, settings
 from app.data.db import get_conn, init_db
 from app.infra.logging import get_logger
@@ -28,7 +33,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title=settings.app_name, version="1.0.0-day1", lifespan=lifespan)
+app = FastAPI(title=settings.app_name, version="1.1.0-day3", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "interaction" / "static")), name="static")
 
 
@@ -111,11 +116,17 @@ async def register(body: dict):
 
 @app.get("/api/v1/conversations")
 async def conversations():
-    async with get_conn() as conn:
-        cur = await conn.execute(
-            "SELECT id, title, created_at, last_active_at FROM conversation ORDER BY last_active_at DESC LIMIT 30"
-        )
-        return {"items": [dict(r) for r in await cur.fetchall()]}
+    uid = await ensure_demo_user()
+    return {"items": await list_conversations(uid)}
+
+
+@app.delete("/api/v1/conversations/{conversation_id}")
+async def conversation_delete(conversation_id: int):
+    uid = await ensure_demo_user()
+    ok = await delete_conversation(uid, conversation_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="会话不存在或不属于当前用户")
+    return {"deleted": True, "conversation_id": conversation_id}
 
 
 @app.get("/api/v1/conversations/{conversation_id}/messages")
@@ -128,6 +139,62 @@ async def conversation_messages(conversation_id: int):
         return {"items": [dict(r) for r in await cur.fetchall()]}
 
 
+# ===== Day 3：随访、提醒、指标与统计接口 =====
+@app.get("/api/v1/followups")
+async def followups():
+    uid = await ensure_demo_user()
+    return {"items": await list_followups(uid)}
+
+
+@app.post("/api/v1/followups/{plan_id}/complete")
+async def followup_complete(plan_id: int, body: dict | None = None):
+    uid = await ensure_demo_user()
+    body = body or {}
+    achieved = bool(body.get("achieved", True))
+    note = str(body.get("note", ""))[:200]
+    res = await complete_followup(uid, plan_id, achieved, note)
+    if not res.get("completed"):
+        raise HTTPException(status_code=400, detail=res.get("error", "随访回填失败"))
+    return res
+
+
+@app.get("/api/v1/reminders")
+async def reminders():
+    uid = await ensure_demo_user()
+    return {"items": await list_reminders(uid), "missed": await missed_reminders(uid)}
+
+
+@app.post("/api/v1/reminders/{reminder_id}/checkin")
+async def reminder_checkin(reminder_id: int):
+    uid = await ensure_demo_user()
+    res = await checkin_reminder(uid, reminder_id)
+    if not res.get("ok"):
+        raise HTTPException(status_code=400, detail=res.get("error", "打卡失败"))
+    return res
+
+
+@app.post("/api/v1/reminders/{reminder_id}/snooze")
+async def reminder_snooze(reminder_id: int, body: dict | None = None):
+    uid = await ensure_demo_user()
+    minutes = int((body or {}).get("minutes", 15))
+    res = await snooze_reminder(uid, reminder_id, minutes)
+    if not res.get("ok"):
+        raise HTTPException(status_code=400, detail=res.get("error", "稍后提醒失败"))
+    return res
+
+
+@app.get("/api/v1/reminders/missed")
+async def reminders_missed():
+    uid = await ensure_demo_user()
+    return await missed_reminders(uid)
+
+
+@app.get("/api/v1/metrics")
+async def metrics(limit: int = 30):
+    uid = await ensure_demo_user()
+    return {"items": await list_metrics(uid, max(1, min(limit, 100)))}
+
+
 @app.get("/api/v1/stats")
 async def stats():
     async with get_conn() as conn:
@@ -138,9 +205,17 @@ async def stats():
             "guardrail_events": "SELECT COUNT(*) FROM guardrail_event",
             "tool_calls": "SELECT COUNT(*) FROM tool_call_log",
             "conversations": "SELECT COUNT(*) FROM conversation",
+            "reminders": "SELECT COUNT(*) FROM reminder",
+            "followups_pending": "SELECT COUNT(*) FROM followup_plan WHERE status = 'pending'",
+            "metrics": "SELECT COUNT(*) FROM metric_record",
         }.items():
             cur = await conn.execute(sql)
             out[key] = int((await cur.fetchone())[0])
         cur = await conn.execute("SELECT COUNT(*) FROM message WHERE content LIKE '%暂不能给出可靠回答%' OR content LIKE '%没有与你的问题直接对应%'")
         out["refusals"] = int((await cur.fetchone())[0])
+        cur = await conn.execute(
+            "SELECT AVG(elapsed_ms) FROM message WHERE role = 'assistant' AND elapsed_ms > 0"
+        )
+        avg = (await cur.fetchone())[0]
+        out["avg_response_ms"] = round(float(avg), 1) if avg else 0.0
     return out

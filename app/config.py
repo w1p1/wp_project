@@ -67,7 +67,7 @@ class Settings:
     tool_timeout_seconds: float = 3.0
     session_window_minutes: int = 30
 
-    prompt_version: str = "v1.0.0-day1"
+    prompt_version: str = "v1.1.0-day3"
     kb_version: str = "demo-2020-2022-day2"
 
     @property

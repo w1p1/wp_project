@@ -43,7 +43,7 @@ async def load_or_create_conversation(user_id: int, question: str, conversation_
         return int(cur.lastrowid)
 
 
-async def load_recent_messages(conversation_id: int, limit: int = 6) -> list[dict[str, str]]:
+async def load_recent_messages(conversation_id: int, limit: int = 8) -> list[dict[str, str]]:
     async with get_conn() as conn:
         cur = await conn.execute(
             """SELECT role, content FROM (
@@ -53,6 +53,14 @@ async def load_recent_messages(conversation_id: int, limit: int = 6) -> list[dic
         )
         rows = await cur.fetchall()
         return [{"role": r["role"], "content": r["content"]} for r in rows]
+
+
+async def count_user_messages(conversation_id: int) -> int:
+    async with get_conn() as conn:
+        cur = await conn.execute(
+            "SELECT COUNT(*) FROM message WHERE conversation_id = ? AND role = 'user'", (conversation_id,)
+        )
+        return int((await cur.fetchone())[0])
 
 
 async def load_profile_summary(user_id: int) -> str:
@@ -67,10 +75,36 @@ async def load_profile_summary(user_id: int) -> str:
     )
 
 
-async def save_message(conversation_id: int, role: str, content: str, trace_id: str, citations_json: str = "") -> None:
+async def save_message(conversation_id: int, role: str, content: str, trace_id: str,
+                       citations_json: str = "", elapsed_ms: int = 0) -> None:
     async with get_conn() as conn:
         await conn.execute(
-            "INSERT INTO message (conversation_id, role, content, citations_json, trace_id) VALUES (?,?,?,?,?)",
-            (conversation_id, role, content, citations_json, trace_id),
+            "INSERT INTO message (conversation_id, role, content, citations_json, trace_id, elapsed_ms) "
+            "VALUES (?,?,?,?,?,?)",
+            (conversation_id, role, content, citations_json, trace_id, elapsed_ms),
         )
         await conn.commit()
+
+
+async def delete_conversation(user_id: int, conversation_id: int) -> bool:
+    """删除某用户的会话及其全部消息（显式级联，避免依赖连接级 PRAGMA）。"""
+    async with get_conn() as conn:
+        cur = await conn.execute(
+            "SELECT id FROM conversation WHERE id = ? AND user_id = ?", (conversation_id, user_id)
+        )
+        if not await cur.fetchone():
+            return False
+        await conn.execute("DELETE FROM message WHERE conversation_id = ?", (conversation_id,))
+        await conn.execute("DELETE FROM conversation WHERE id = ?", (conversation_id,))
+        await conn.commit()
+    return True
+
+
+async def list_conversations(user_id: int, limit: int = 30) -> list[dict]:
+    async with get_conn() as conn:
+        cur = await conn.execute(
+            "SELECT id, title, created_at, last_active_at FROM conversation WHERE user_id = ? "
+            "ORDER BY last_active_at DESC LIMIT ?",
+            (user_id, limit),
+        )
+        return [dict(r) for r in await cur.fetchall()]

@@ -11,10 +11,12 @@ import time
 from typing import Any, Callable
 
 from app.capabilities.rag import RAGService
-from app.capabilities.tools.followup import followup_rule
+from app.capabilities.tools.followup import complete_followup, create_followup_plan, followup_rule
 from app.capabilities.tools.knowledge_search import knowledge_search
 from app.capabilities.tools.metric import check_critical, classify_bp, classify_glucose
-from app.capabilities.tools.reminder import save_metric, set_reminder
+from app.capabilities.tools.reminder import (
+    checkin_reminder, missed_reminders, save_metric, set_reminder, snooze_reminder,
+)
 from app.config import settings
 from app.data.db import get_conn
 from app.infra.logging import get_logger
@@ -50,9 +52,18 @@ def _check_args(name: str, args: dict[str, Any]) -> dict[str, Any]:
         "check_critical": {"required": ["metric_kind"], "enum": {"metric_kind": ("bp", "fasting_glucose", "postprandial_glucose")}},
         "followup_rule": {"required": ["controlled"], "bool": ["controlled"]},
         "save_metric": {"required": ["user_id", "metric_type"], "int": ["user_id"],
-                        "enum": {"metric_type": ("bp", "fasting_glucose", "postprandial_glucose")}},
-        "set_reminder": {"required": ["user_id", "drug_name"], "int": ["user_id"], "str": ["drug_name"]},
+                        "enum": {"metric_type": ("bp", "fasting_glucose", "postprandial_glucose")},
+                        "bool": ["corrected"]},
+        "set_reminder": {"required": ["user_id", "drug_name"], "int": ["user_id"], "str": ["drug_name"],
+                         "enum": {"repeat_mode": ("daily", "once")}},
         "get_reference_range": {"enum": {"metric_type": ("bp", "glucose")}},
+        # ===== Day 3：随访与提醒完整生命周期 =====
+        "create_followup_plan": {"required": ["user_id", "controlled"], "int": ["user_id"], "bool": ["controlled"]},
+        "complete_followup": {"required": ["user_id", "plan_id", "achieved"],
+                              "int": ["user_id", "plan_id"], "bool": ["achieved"]},
+        "checkin_reminder": {"required": ["user_id", "reminder_id"], "int": ["user_id", "reminder_id"]},
+        "snooze_reminder": {"required": ["user_id", "reminder_id"], "int": ["user_id", "reminder_id", "minutes"]},
+        "missed_reminders": {"required": ["user_id"], "int": ["user_id", "days"]},
     }
     if name not in rules:
         raise ToolValidationError(f"工具 {name} 不在白名单内，拒绝执行")
@@ -101,9 +112,15 @@ class ToolRegistry:
                 kw["controlled"], kw.get("consecutive_uncontrolled", 0),
                 kw.get("recent_med_change", False), kw.get("condition", "高血压")
             ),
-            "save_metric": lambda **kw: save_metric(**kw),
-            "set_reminder": lambda **kw: set_reminder(**kw),
+            # 异步工具直接挂协程函数，由 call() 走 async 分支 await，不能包 lambda（否则拿到未 await 的协程）
+            "save_metric": save_metric,
+            "set_reminder": set_reminder,
             "get_reference_range": lambda **kw: get_reference_range(kw.get("metric_type", "bp")),
+            "create_followup_plan": create_followup_plan,
+            "complete_followup": complete_followup,
+            "checkin_reminder": checkin_reminder,
+            "snooze_reminder": snooze_reminder,
+            "missed_reminders": missed_reminders,
         }
 
     async def _knowledge_search(self, **kw):
