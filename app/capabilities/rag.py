@@ -10,12 +10,21 @@ from pathlib import Path
 from rank_bm25 import BM25Okapi
 
 from app.capabilities.embedding import embed, embed_dim
+from app.capabilities.parser import SUPPORTED_SUFFIXES, parse_document
 from app.config import BASE_DIR, settings
 from app.data.db import get_conn
 from app.data.vector_store import VectorStore
 from app.infra.logging import get_logger
 
 logger = get_logger(__name__)
+
+DOMAIN_TERMS = (
+    "血压", "高血压", "低压", "高压", "舒张压", "收缩压", "血糖", "糖尿病", "糖化", "胰岛素",
+    "低血糖", "高血糖", "降压", "服药", "用药", "药物", "漏服", "随访", "转诊", "体检", "筛查",
+    "饮食", "膳食", "食盐", "限盐", "控糖", "蔬菜", "水果", "运动", "散步", "身体活动", "体重", "BMI", "腰围",
+    "眼底", "足部", "肾病", "急救", "120", "危急", "症状", "指南", "免责声明", "AI", "档案", "会话",
+    "慢病", "健康", "血脂", "心率", "脉搏",
+)
 
 STOP_WORDS = re.compile(
     r"(请问|一下|可以|应该|需要|是不是|什么|怎么|如何|多少|哪些|是否|为什么|患者|人群|自己|今天|我的|我们|你们|这个|那个|的|了|吗|呢|啊|是|在|有|和|与|或|及|对|把|被|给|吗)"
@@ -129,7 +138,7 @@ class RAGService:
             return len(self.chunks)
         files = sorted(
             p for p in self.corpus_dir.rglob("*")
-            if p.is_file() and p.suffix.lower() in (".md", ".txt", ".docx", ".pdf")
+            if p.is_file() and p.suffix.lower() in SUPPORTED_SUFFIXES
         )
         dim = await embed_dim()
         await self.vector_store.ensure_collection(dim)
@@ -139,7 +148,7 @@ class RAGService:
         self.chunks = []
         points = []
         for path in files:
-            raw = path.read_text(encoding="utf-8", errors="ignore")
+            raw = parse_document(path)
             meta, body = parse_frontmatter(raw)
             doc_id = meta.get("doc_id") or doc_id_of(path)
             title = meta.get("doc_title") or (path.stem)
@@ -187,57 +196,99 @@ class RAGService:
                 scores[cid] = scores.get(cid, 0.0) + 1.0 / (k + pos)
         return sorted(scores.items(), key=lambda x: x[1], reverse=True)
 
-    async def retrieve(self, query: str) -> dict[str, object]:
-        """混合检索 + RRF + 重排 + 阈值拒答。返回 citations 与上下文。"""
+    async def rank(
+        self, query: str, mode: str = "hybrid_rerank", topn: int | None = None
+    ) -> list[tuple[float, Chunk]]:
+        """检索排序，支持消融对比：vector_only / bm25_only / hybrid / hybrid_rerank。"""
         await self.build_index()
         if not self.chunks:
-            return {"passed": False, "reason": "知识库为空", "citations": [], "context": ""}
+            return []
+        limit = topn or settings.rerank_topn
+        by_id = {c.chunk_id: c for c in self.chunks}
 
         qvec, _ = await embed(query)
-        by_id = {c.chunk_id: c for c in self.chunks}
         vector_hits = await self.vector_store.search(qvec, min(settings.retrieve_vector_topk, len(self.chunks)))
         vec_ids = [h["id"] for h in vector_hits if h["id"] in by_id]
 
+        bm25_scored: list[tuple[float, Chunk]] = []
         bm25_ids: list[str] = []
         if self.bm25:
-            tokens = self._tokenize(query)
-            scores = self.bm25.get_scores(tokens)
+            scores = self.bm25.get_scores(self._tokenize(query))
             order = sorted(range(len(scores)), key=lambda i: scores[i], reverse=True)
             bm25_ids = [self.chunks[i].chunk_id for i in order[:settings.retrieve_bm25_topk] if scores[i] > 0]
+            bm25_scored = [(float(scores[i]), self.chunks[i]) for i in order[:limit] if scores[i] > 0]
 
+        if mode == "vector_only":
+            return [(float(h["score"]), by_id[h["id"]]) for h in vector_hits[:limit] if h["id"] in by_id]
+        if mode == "bm25_only":
+            return bm25_scored
         if not vec_ids and not bm25_ids:
-            return {"passed": False, "reason": "无检索命中", "citations": [], "context": ""}
+            return []
 
         fused = self._rrf([vec_ids, bm25_ids], settings.rrf_k)
-        # 重排：RRF 分 + 查询词字符覆盖率 + 数值命中加权
+        if mode == "hybrid":
+            return [(score, by_id[cid]) for cid, score in fused[:limit]]
+
+        # 重排：RRF 分 + 核心词块覆盖率（去停用词）+ 字符覆盖率 + 数值命中加权
         q_chars = set(re.sub(r"\s+", "", query.lower()))
         q_nums = set(re.findall(r"\d+(?:\.\d+)?", query))
-        q_phrases = set(re.findall(r"[\u4e00-\u9fff]{2,3}", query))
+        q_core = core_keywords(query)
+        bp_only = ("血压" in query or "高血压" in query) and not any(
+            k in query for k in ("血糖", "糖尿病", "糖化", "胰岛素")
+        )
+        dm_only = any(k in query for k in ("血糖", "糖尿病", "糖化", "胰岛素", "低血糖")) and "血压" not in query
         reranked = []
         for cid, rrf_score in fused:
             c = by_id[cid]
             text = f"{c.doc_title} {c.section} {c.content}".lower()
+            core_cov = sum(1 for k in q_core if k in text) / max(len(q_core), 1)
             coverage = len(q_chars & set(text)) / max(len(q_chars), 1)
-            phrase_cov = len([p for p in q_phrases if p in text]) / max(len(q_phrases), 1)
             num_bonus = sum(1 for n in q_nums if n in text)
-            final = rrf_score * 6.0 + coverage * 0.5 + phrase_cov * 0.8 + num_bonus * 0.1
+            # 领域实体互斥：仅问血压时抑制纯糖尿病主题片段，反之亦然（以标题/章节判定主题）
+            head = f"{c.doc_title} {c.section}".lower()
+            domain_bias = 0.0
+            if bp_only and any(k in head for k in ("血糖", "糖尿病", "低血糖")) and "血压" not in head:
+                domain_bias = -0.50
+            elif dm_only and not any(k in head for k in ("血糖", "糖尿病", "低血糖")) and (
+                "血压" in head or "高血压" in head
+            ):
+                domain_bias = -0.50
+            # 权威指南优先于自编 FAQ（同等相关度下优先展示可溯源的一手依据）
+            authority_bias = 0.15 if c.doc_id.startswith("G") else 0.0
+            final = rrf_score * 6.0 + core_cov * 1.2 + coverage * 0.2 + num_bonus * 0.15 + domain_bias + authority_bias
             reranked.append((final, c))
         reranked.sort(key=lambda x: x[0], reverse=True)
-        top = reranked[:settings.rerank_topn]
+        return reranked[:limit]
 
-        best = top[0][0] if top else 0.0
-        # RRF*8 的典型量级约 1.0；归一化到 0~1 后与阈值比较
+    async def retrieve(self, query: str) -> dict[str, object]:
+        """混合检索 + RRF + 重排 + 阈值拒答。返回 citations 与上下文。"""
+        if not any(term in query for term in DOMAIN_TERMS):
+            return {"passed": False, "reason": "未命中慢病自我管理领域词，判定为超出服务范围", "citations": [], "context": ""}
+        top = await self.rank(query, "hybrid_rerank", settings.rerank_topn)
+        if not top:
+            return {"passed": False, "reason": "无检索命中", "citations": [], "context": ""}
+
+        best = top[0][0]
+        # 重排分归一化到 0~1 后与阈值比较
         normalized_best = min(1.0, best / 1.6)
         if normalized_best < settings.relevance_threshold:
             return {"passed": False, "reason": "证据相关度低于阈值，触发拒答", "citations": [], "context": ""}
+        # 核心词覆盖门槛：防止泛化用字（如「吃」「怎么」）导致域外问题误召回
+        q_core = core_keywords(query)
+        best_core = max(
+            sum(1 for k in q_core if k in f"{c.doc_title} {c.section} {c.content}".lower()) / max(len(q_core), 1)
+            for _, c in top
+        )
+        if best_core < settings.min_core_coverage:
+            return {"passed": False, "reason": "核心词覆盖不足，判定为域外或证据不足，触发拒答", "citations": [], "context": ""}
 
         citations = []
         context_lines = []
         for i, (score, c) in enumerate(top, start=1):
             citations.append({
-                "index": i, "doc_title": c.doc_title, "publisher": c.publisher, "year": c.year,
-                "source": c.source, "section": c.section, "snippet": c.content[:220],
-                "score": round(min(1.0, score / 1.6), 4), "license": c.license,
+                "index": i, "doc_id": c.doc_id, "doc_title": c.doc_title, "publisher": c.publisher,
+                "year": c.year, "source": c.source, "section": c.section, "format": c.format,
+                "snippet": c.content[:220], "score": round(min(1.0, score / 1.6), 4), "license": c.license,
             })
             context_lines.append(f"[{i}] 《{c.doc_title}》（{c.publisher}，{c.year}）{c.section}：{c.content}")
         return {"passed": True, "citations": citations, "context": "\n\n".join(context_lines)}

@@ -16,11 +16,13 @@ class ChatRequest(BaseModel):
 
 class Citation(BaseModel):
     index: int
+    doc_id: str = ""
     doc_title: str
     publisher: str = ""
     year: str = ""
     source: str = ""
     section: str = ""
+    format: str = ""
     snippet: str
     score: float = 0.0
     license: str = ""

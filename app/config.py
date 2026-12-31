@@ -50,6 +50,7 @@ class Settings:
     rrf_k: int = _int("RRF_K", 60)
     rerank_topn: int = _int("RERANK_TOPN", 5)
     relevance_threshold: float = _float("RELEVANCE_THRESHOLD", 0.35)
+    min_core_coverage: float = _float("MIN_CORE_COVERAGE", 0.30)
 
     jwt_secret: str = os.getenv("JWT_SECRET", "change-me-in-production-must-be-random")
     jwt_expire_hours: int = _int("JWT_EXPIRE_HOURS", 24)
@@ -67,7 +68,7 @@ class Settings:
     session_window_minutes: int = 30
 
     prompt_version: str = "v1.0.0-day1"
-    kb_version: str = "demo-2020-2022"
+    kb_version: str = "demo-2020-2022-day2"
 
     @property
     def cloud_llm_enabled(self) -> bool:
