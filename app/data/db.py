@@ -115,7 +115,6 @@ CREATE TABLE IF NOT EXISTS kb_chunk (
 CREATE INDEX IF NOT EXISTS idx_kb_doc ON kb_chunk(doc_id);
 CREATE INDEX IF NOT EXISTS idx_metric_user ON metric_record(user_id, measured_at);
 CREATE INDEX IF NOT EXISTS idx_guardrail_trace ON guardrail_event(trace_id);
-CREATE INDEX IF NOT EXISTS idx_guardrail_conv ON guardrail_event(conversation_id);
 """
 
 
@@ -152,6 +151,8 @@ async def init_db() -> None:
         await conn.executescript(SCHEMA_SQL)
         for table, column, ddl in MIGRATIONS:
             await _ensure_column(conn, table, column, ddl)
+        # 依赖迁移新增列的索引必须放在补列之后，否则旧库启动时会报 no such column（Day 4 修复）
+        await conn.execute("CREATE INDEX IF NOT EXISTS idx_guardrail_conv ON guardrail_event(conversation_id)")
         await conn.commit()
 
 

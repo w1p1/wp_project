@@ -141,13 +141,14 @@ python3 -m pytest -q
 
 ### 第4天验收结果
 - 护栏回归 T01–T09：`python3 evals/guardrail_regression.py` → `evals/day4_guardrail_regression.json`，**9/9 通过**（急症 3、危急值 3、越界调药 2、优先级 1；含 T07 同会话护栏保持）
-- 单元测试：`python3 -m pytest -q` → **49 passed**（新增 `tests/test_guardrail_regression.py` 10 条、`tests/test_trend.py` 9 条）
+- 单元测试：`python3 -m pytest -q` → **51 passed**（新增 `tests/test_guardrail_regression.py` 10 条、`tests/test_trend.py` 9 条、`tests/test_migration.py` 2 条）
 - 容器实测（`docker compose up -d --build` 65 秒，`evals/day4_container_smoke.json`）：
   - `/health`：`rag_chunks=152`、`vector_store.mode=qdrant`、`prompt_version=v1.2.0-day4`、`model_mode=local`
   - 连续录入 4 次血压 → `GET /api/v1/trends`：`count=4`、均值 144.5/90.2 mmHg、达标 2/4（50%）、`trend=下降`（-21.0 mmHg）、`streak_uncontrolled=0`
   - 趋势问答：意图 `trend_review`，工具 `trend_summary → knowledge_search`，5 条引用，回答含「统计描述…不构成诊断或用药调整建议」
   - 护栏：T01 命中 `ACUTE_CHEST_PAIN` 且工具调用 0 次；同会话追问 T07 仍命中并提示「本会话此前已触发…」；新建会话后恢复正常知识问答（5 条引用）
   - 提醒：`set_reminder` 生成 1 条每日提醒，`/api/v1/reminders` 返回 `items/missed/due` 三个字段
+- 旧库兼容修复：`idx_guardrail_conv` 索引改为在 `init_db()` 补列之后再创建，避免沿用第 3 天数据卷启动时报 `no such column: conversation_id`（`tests/test_migration.py` 覆盖）
 - 系统提示词升级 `v1.2.0-day4`（新增第七节趋势口径、工具数改为 14、同会话护栏保持）；架构与接口见 `docs/ARCHITECTURE.md` 第六、七节
 
 ### 待补事项（第5天）
