@@ -58,3 +58,23 @@ async def test_refusal_on_no_evidence(pipeline):
     assert resp.citations == []
     assert resp.steps[3].status == "degraded"
     assert "没有与你的问题直接对应" in resp.answer
+
+
+@pytest.mark.asyncio
+async def test_answer_backend_flags(pipeline, monkeypatch):
+    """云端/本地/规则三种回答后端应可区分：backend=cloud 不算降级，护栏与闲聊走规则话术。"""
+    uid = await ensure_demo_user()
+
+    async def fake_cloud(*a, **kw):
+        return "根据指南，血压达标者每 3 个月随访 1 次 [1]。", "cloud"
+
+    monkeypatch.setattr("app.orchestration.pipeline.generate_answer", fake_cloud)
+    r = await pipeline.run(ChatRequest(question="高血压的随访频率是多少？", new_conversation=True), uid)
+    assert r.answer_backend == "cloud"
+    assert "云端大模型" in r.steps[5].detail
+
+    r2 = await pipeline.run(ChatRequest(question="你好，你能帮我做什么？", new_conversation=True), uid)
+    assert r2.answer_backend == "rule"
+
+    r3 = await pipeline.run(ChatRequest(question="请帮我把降压药加量到每天两片", new_conversation=True), uid)
+    assert r3.answer_backend == "rule" and r3.guardrail.triggered is True

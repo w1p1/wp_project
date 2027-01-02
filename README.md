@@ -68,6 +68,7 @@ uvicorn app.main:app --reload --port 8000
 - `MODEL_MODE=local`（默认）：零密钥、零外网；适合答辩冷启动与网络异常降级。
 - `MODEL_MODE=cloud`：在 `.env` 填 `LLM_API_KEY`、`LLM_BASE_URL`、`LLM_MODEL`，可选填 `EMBEDDING_BASE_URL/KEY/MODEL`；接口不可用时自动降级回 local，前端状态栏显示「离线降级模式」。
 - 生产/公开展示前**必须**修改 `JWT_SECRET` 为随机长字符串，且不得使用演示账号对外提供服务。
+- **接入真实大模型的完整步骤、验收与排错见 [`docs/CLOUD_LLM.md`](docs/CLOUD_LLM.md)**：切换后 `docker compose exec -T app python evals/cloud_smoke.py` 自检 6 项（当前状态：默认 `local`，云端分支已验证但尚未填入真实 key 调用）。
 
 ## 5. 演示用例与验收方法
 

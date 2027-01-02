@@ -154,7 +154,9 @@ class Pipeline:
         # ===== 第 3 步：检索或工具执行 =====
         s = time.perf_counter()
         rule_summary = ""
-        degraded = self.rag.embed_backend == "local" or self.rag.vector_store.mode == "local"
+        # degraded 只反映「生成是否降级」与向量库是否降级；本地 hash embedding 是默认配置，不计入
+        degraded = self.rag.vector_store.mode == "local"
+        answer_backend = "rule"
         critical_hit: dict[str, Any] | None = None
 
         if intent in ("tool_call", "report_assessment"):
@@ -348,20 +350,26 @@ class Pipeline:
         if not valid:
             body = REFUSAL_ANSWER if intent == "knowledge_qa" else CLARIFY_ANSWER
             degraded = True
+            answer_backend = "rule"
         elif intent == "chitchat":
             body = CHITCHAT_ANSWER
+            answer_backend = "rule"
         elif intent == "out_of_scope":
             body = OUT_OF_SCOPE_ANSWER
+            answer_backend = "rule"
         else:
             body, backend = await generate_answer(eff, context, [c.model_dump() for c in citations], rule_summary, history)
+            answer_backend = backend
             if backend == "local":
                 degraded = True
             if not check_output_guardrail(body):
                 body = "回答未通过输出侧安全复核，已拦截。涉及用药与诊疗请咨询医生。"
                 citations = []
                 degraded = True
+                answer_backend = "rule"
         answer = format_final_answer(body)
-        steps.append(self._step(6, "ok", "回答已生成并通过输出侧护栏复核",
+        backend_label = {"cloud": "云端大模型", "local": "本地离线组织器", "rule": "规则话术"}.get(answer_backend, answer_backend)
+        steps.append(self._step(6, "ok", f"回答已生成并通过输出侧护栏复核（后端：{backend_label}）",
                                 elapsed_ms=int((time.perf_counter() - s) * 1000)))
 
         # ===== 第 7 步：返回与留痕 =====
@@ -371,7 +379,7 @@ class Pipeline:
         steps.append(self._step(7, "ok", f"对话已落库，trace_id={tid}，总耗时 {int((time.perf_counter() - t0) * 1000)}ms",
                                 elapsed_ms=int((time.perf_counter() - t0) * 1000)))
         return self._build(answer, intent, tid, conversation_id, user_id, steps, citations,
-                           guardrail, tool_calls, degraded)
+                           guardrail, tool_calls, degraded, answer_backend)
 
     async def _handle_reminder_intent(self, question: str, user_id: int, tid: str,
                                       tool_calls: list[dict[str, Any]]) -> tuple[bool, str]:
@@ -441,11 +449,11 @@ class Pipeline:
 
     @staticmethod
     def _build(answer, intent, tid, conversation_id, user_id, steps, citations,
-               guardrail, tool_calls, degraded) -> ChatResponse:
+               guardrail, tool_calls, degraded, answer_backend: str = "rule") -> ChatResponse:
         return ChatResponse(
             answer=answer, intent=intent, citations=citations, steps=steps,
             guardrail=guardrail, trace_id=tid, conversation_id=conversation_id, user_id=user_id,
             kb_version=settings.kb_version, prompt_version=settings.prompt_version,
-            model_mode=settings.model_mode, degraded=degraded,
+            model_mode=settings.model_mode, answer_backend=answer_backend, degraded=degraded,
             disclaimer=settings.disclaimer, tool_calls=tool_calls,
         )

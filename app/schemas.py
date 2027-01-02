@@ -61,6 +61,7 @@ class ChatResponse(BaseModel):
     kb_version: str = ""
     prompt_version: str = ""
     model_mode: str = ""
+    answer_backend: str = ""  # cloud=真实大模型；local=离线组织器；rule=护栏/拒答/闲聊规则话术
     degraded: bool = False
     ai_generated_label: str = "【AI生成内容】"
     disclaimer: str = ""

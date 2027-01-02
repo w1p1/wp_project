@@ -378,7 +378,7 @@ async function ask(qText){
     const el=appendBubble('assistant',d.answer,d.trace_id);
     const meta=document.createElement('div');meta.className='meta';
     meta.innerHTML=`<span>意图：${esc(d.intent)}</span><span>trace：${esc(d.trace_id)}</span>
-      <span class="chip">查看七步轨迹</span><span>${d.degraded?'⚠ 离线降级模式':'在线模式'}</span>
+      <span class="chip">查看七步轨迹</span><span>${d.answer_backend==='cloud'?'☁ 云端大模型':(d.answer_backend==='local'?'⚠ 离线降级模式（local）':'规则话术')}</span>
       ${d.guardrail&&d.guardrail.triggered?`<span style="color:var(--red)">护栏命中：${esc(d.guardrail.rule_code)}${d.guardrail.severity==='emergency'||d.guardrail.severity==='critical'?'（本会话持续）':''}</span>`:''}
       ${d.guardrail&&d.guardrail.triggered?'<span class="chip" id="metaNewConv">＋ 新建会话继续其他咨询</span>':''}`;
     el.appendChild(meta);
