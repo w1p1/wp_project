@@ -287,6 +287,33 @@ async def missed_reminders(user_id: int, now: datetime | None = None, days: int 
             "items": items, "message": message}
 
 
+async def due_reminders(user_id: int, now: datetime | None = None) -> list[dict[str, Any]]:
+    """到期提醒（Day 4 调度展示）：next_time 已到且仍为 active 的提醒，按到期时间升序。"""
+    now = now or datetime.now()
+    async with get_conn() as conn:
+        cur = await conn.execute(
+            "SELECT id, drug_name, dose, times, next_time, repeat_mode FROM reminder "
+            "WHERE user_id = ? AND status = 'active' AND next_time IS NOT NULL",
+            (user_id,),
+        )
+        rows = await cur.fetchall()
+    items: list[dict[str, Any]] = []
+    for r in rows:
+        try:
+            due = datetime.strptime(r["next_time"], TIME_FMT)
+        except (TypeError, ValueError):
+            continue
+        if due <= now:
+            items.append({
+                "reminder_id": int(r["id"]), "drug_name": r["drug_name"], "dose": r["dose"] or "",
+                "times": r["times"], "next_time": r["next_time"],
+                "overdue_minutes": int((now - due).total_seconds() // 60),
+                "repeat_mode": r["repeat_mode"] or "daily",
+            })
+    items.sort(key=lambda x: x["next_time"])
+    return items
+
+
 async def list_metrics(user_id: int, limit: int = 30) -> list[dict[str, Any]]:
     async with get_conn() as conn:
         cur = await conn.execute(

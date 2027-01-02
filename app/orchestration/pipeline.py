@@ -16,12 +16,13 @@
 from __future__ import annotations
 
 import json
+import re
 import time
 from typing import Any
 
 from app.access.session import (
-    count_user_messages, load_or_create_conversation, load_profile_summary,
-    load_recent_messages, save_message,
+    count_user_messages, find_session_guardrail, load_or_create_conversation,
+    load_profile_summary, load_recent_messages, save_message,
 )
 from app.capabilities.llm import format_final_answer, generate_answer, load_system_prompt
 from app.capabilities.rag import RAGService
@@ -31,7 +32,9 @@ from app.capabilities.tools.reminder import parse_reminder_from_text
 from app.config import settings
 from app.infra.logging import get_logger, log_event, new_trace_id
 from app.orchestration.context import LEADING_FILLER_RE, resolve_context
-from app.orchestration.guardrail import check_input_guardrail, check_output_guardrail
+from app.orchestration.guardrail import (
+    build_persisted_guardrail, check_input_guardrail, check_output_guardrail,
+)
 from app.orchestration.intent import classify_intent
 from app.orchestration.tool_registry import ToolRegistry
 from app.schemas import (
@@ -91,17 +94,27 @@ class Pipeline:
         guardrail = GuardrailInfo()
         question = req.question.strip()
 
-        # ===== 第 1 步：输入与会话装载（含输入侧护栏预检）=====
+        # ===== 第 1 步：输入与会话装载（含输入侧护栏预检 + 会话级护栏保持）=====
         s = time.perf_counter()
+        conversation_id = await load_or_create_conversation(
+            user_id, question,
+            None if req.new_conversation else req.conversation_id,
+            force_new=bool(req.new_conversation),
+        )
         guard = check_input_guardrail(question)
-        conversation_id = await load_or_create_conversation(user_id, question, req.conversation_id)
+        persisted_hit: dict | None = None
+        if not guard.info.triggered:
+            persisted_hit = await find_session_guardrail(conversation_id)
+            if persisted_hit:
+                guard = build_persisted_guardrail(persisted_hit["rule_code"], persisted_hit["severity"])
         profile = await load_profile_summary(user_id)
         history = await load_recent_messages(conversation_id)
         if guard.info.triggered:
             guardrail = guard.info
-            await self._record_guardrail(tid, user_id, guard.info, question)
-            steps.append(self._step(1, "blocked", f"安全护栏命中 {guard.info.rule_code}，终止后续链路",
-                                    elapsed_ms=int((time.perf_counter() - s) * 1000)))
+            await self._record_guardrail(tid, user_id, guard.info, question, conversation_id)
+            detail = (f"安全护栏命中 {guard.info.rule_code}（本会话此前已触发，护栏保持拦截），终止后续链路"
+                      if persisted_hit else f"安全护栏命中 {guard.info.rule_code}，终止后续链路")
+            steps.append(self._step(1, "blocked", detail, elapsed_ms=int((time.perf_counter() - s) * 1000)))
             for i in range(2, 7):
                 steps.append(self._step(i, "skipped", "护栏命中，链路已中止"))
             answer = guard.response + f"\n\n【AI生成内容】\n免责声明：{settings.disclaimer}"
@@ -244,6 +257,32 @@ class Pipeline:
                     if search["result"].get("passed"):
                         citations = [Citation(**c) for c in search["result"]["citations"]]
                     rule_summary = "用户未提供具体数值，已按知识问答路径处理；不对未提供的数值作推测。"
+        elif intent == "trend_review":
+            # Day 4：趋势与达标率解读（只做统计描述，不给诊断与调药建议）
+            if re.search(r"血糖|空腹|餐后", eff):
+                mtype = ("fasting_glucose" if "空腹" in eff
+                         else "postprandial_glucose" if "餐后" in eff else "glucose")
+            elif "血压" in eff:
+                mtype = "bp"
+            else:
+                mtype = "all"
+            tr = await self.registry.call("trend_summary", {
+                "user_id": user_id, "metric_type": mtype, "limit": 12,
+            }, tid, user_id, step=3)
+            tool_calls.append(tr)
+            tr_res = tr["result"] if isinstance(tr.get("result"), dict) else {}
+            rule_summary = str(tr_res.get("summary") or "趋势统计暂不可用，请稍后重试。")
+            query = {
+                "bp": "高血压 控制目标 家庭自测 随访",
+                "glucose": "糖尿病 血糖 控制目标 随访",
+                "fasting_glucose": "空腹血糖 控制目标",
+                "postprandial_glucose": "餐后血糖 控制目标",
+                "all": "高血压 糖尿病 控制目标 随访",
+            }.get(mtype, "血压 血糖 控制目标")
+            ev = await self.registry.call("knowledge_search", {"query": query}, tid, user_id, step=3)
+            tool_calls.append(ev)
+            if ev["result"].get("passed"):
+                citations = [Citation(**c) for c in ev["result"]["citations"]]
         elif intent == "knowledge_qa":
             search = await self.registry.call("knowledge_search", {"query": eff}, tid, user_id, step=3)
             tool_calls.append(search)
@@ -270,7 +309,7 @@ class Pipeline:
             g = GuardrailInfo(triggered=True, rule_code=critical_hit["rule"], severity="critical",
                               action="block_and_urgent", message="⚠️ **请尽快就医或拨打 120。** " + critical_hit["message"])
             guardrail = g
-            await self._record_guardrail(tid, user_id, g, question)
+            await self._record_guardrail(tid, user_id, g, question, conversation_id)
             answer = g.message + f"\n\n【AI生成内容】\n免责声明：{settings.disclaimer}"
             await self._finish(tid, conversation_id, user_id, question, answer, steps, citations,
                                guardrail, tool_calls, intent, degraded=False,
@@ -389,12 +428,14 @@ class Pipeline:
                   elapsed_ms=elapsed_ms)
 
     @staticmethod
-    async def _record_guardrail(tid, user_id, info: GuardrailInfo, text: str) -> None:
+    async def _record_guardrail(tid, user_id, info: GuardrailInfo, text: str,
+                                conversation_id: int | None = None) -> None:
         from app.data.db import get_conn
         async with get_conn() as conn:
             await conn.execute(
-                "INSERT INTO guardrail_event (trace_id, user_id, rule_code, severity, user_input, action) VALUES (?,?,?,?,?,?)",
-                (tid, user_id, info.rule_code, info.severity, text[:300], info.action),
+                "INSERT INTO guardrail_event (trace_id, user_id, conversation_id, rule_code, severity, user_input, action) "
+                "VALUES (?,?,?,?,?,?,?)",
+                (tid, user_id, conversation_id, info.rule_code, info.severity, text[:300], info.action),
             )
             await conn.commit()
 

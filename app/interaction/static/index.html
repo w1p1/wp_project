@@ -18,7 +18,7 @@
   .layout{display:grid;grid-template-columns:230px 1fr 320px;gap:14px;padding:14px;max-width:1520px;margin:auto;height:calc(100vh - 60px)}
   .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);display:flex;flex-direction:column;overflow:hidden}
   .panel h2{font-size:13px;margin:0;padding:12px 14px;border-bottom:1px solid var(--line);color:var(--muted);font-weight:600;letter-spacing:.3px}
-  .scroll{overflow:auto;flex:1;padding:12px}
+  .scroll{overflow:auto;flex:1;padding:12px;min-height:0}
   .sample{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:8px;padding:8px 10px;margin-bottom:8px;cursor:pointer;font-size:12.5px;color:var(--ink)}
   .sample:hover{border-color:var(--brand);background:var(--brand-soft)}
   .sample small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
@@ -66,6 +66,15 @@
   .actions button{border:1px solid var(--line);background:#fff;border-radius:6px;padding:2px 7px;font-size:11px;cursor:pointer;color:var(--brand)}
   .actions button:hover{background:var(--brand-soft);border-color:var(--brand)}
   .alertbox{border:1px solid #fecdca;background:var(--red-soft);color:#912018;border-radius:8px;padding:7px 9px;font-size:11.5px;margin-bottom:8px}
+  .hbtn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer;color:var(--brand)}
+  .hbtn:hover{background:var(--brand-soft);border-color:var(--brand)}
+  .trend-card{border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-bottom:8px;background:#fff}
+  .trend-card b{font-size:12px}
+  .trend-card .stat{font-size:11px;color:var(--muted);margin-left:6px}
+  .chart{width:100%;height:auto;display:block;margin:2px 0}
+  .legend{font-size:10.5px;color:var(--muted);display:flex;gap:8px;align-items:center;margin-top:2px;flex-wrap:wrap}
+  .legend i{display:inline-block;width:10px;height:2.5px;vertical-align:middle;margin-right:3px}
+  .trend-text{font-size:11px;color:var(--ink);line-height:1.55;border-top:1px dashed var(--line);padding-top:4px;margin-top:2px}
   @media(max-width:1100px){.layout{grid-template-columns:1fr;height:auto}.panel{min-height:260px}}
 </style>
 </head>
@@ -75,6 +84,8 @@
   <div><h1>慢病健康管理问答助手 <span class="badge">【AI生成内容】</span> <span class="badge warn">虚构演示数据</span></h1>
   <div class="sub">六层架构 · 七步数据流 · 工具 Agent + RAG 引用溯源 · 医疗安全护栏</div></div>
   <div class="spacer"></div>
+  <button class="hbtn" id="newconv" title="开始新会话（同时重置会话级护栏保持状态）">＋ 新建会话</button>
+  <div id="clock" style="font-size:12px;color:var(--muted)"></div>
   <div id="status">正在连接…</div>
 </header>
 <div class="layout">
@@ -100,11 +111,14 @@
     <h2>七步编排轨迹（可点开入参/出参）</h2>
     <div class="scroll" id="steps"><div class="empty">发送问题后显示全链路轨迹。</div></div>
     <h2>引用出处（可点开原文）</h2>
-    <div class="scroll" id="citations" style="max-height:280px"><div class="empty">暂无引用</div></div>
+    <div class="scroll" id="citations" style="max-height:130px;flex:0 1 auto"><div class="empty">暂无引用</div></div>
+    <h2>指标趋势（近 10 次 · 虚线为目标值）</h2>
+    <div class="scroll" id="trend" style="max-height:300px;flex:0 1 auto"><div class="empty">录入血压或血糖后自动生成趋势图</div></div>
   </section>
 </div>
 <script>
 const SAMPLES = [
+  ["我的血压最近趋势怎么样？","趋势解读 · 达标率 + 折线图"],
   ["高血压的随访频率是多少？","知识问答 · 带指南引用"],
   ["我今天量了血压 155/95，需要多久随访一次？","多步工具编排 · 判级+随访"],
   ["空腹血糖 6.8 算不算高？控制目标是多少？","报告评估 · 血糖判级"],
@@ -120,6 +134,19 @@ const citeEl = document.getElementById('citations');
 const input = document.getElementById('input');
 const sendBtn = document.getElementById('send');
 let currentCid = null;
+let forceNew = true;  // 页面首次提问默认新开会话，避免复用最近会话的护栏保持状态
+function tickClock(){
+  const t = new Date();
+  const p = n => String(n).padStart(2,'0');
+  document.getElementById('clock').textContent = `站内时间 ${p(t.getHours())}:${p(t.getMinutes())}`;
+}
+setInterval(tickClock, 20000); tickClock();
+document.getElementById('newconv').onclick = () => {
+  forceNew = true; currentCid = null;
+  chat.innerHTML = '<div class="empty">已新建会话（会话级护栏保持状态已重置），请输入问题。</div>';
+  stepsEl.innerHTML = '<div class="empty">发送问题后显示全链路轨迹。</div>';
+  citeEl.innerHTML = '<div class="empty">暂无引用</div>';
+};
 
 const MULTI_SCRIPT = [
   "我今天量了血压 155/95，需要多久随访一次？",
@@ -152,7 +179,10 @@ async function loadMeta(){
     const r=await fetch('/health');const h=await r.json();
     document.getElementById('status').textContent =
       `RAG切片 ${h.rag_chunks} · ${h.model_mode==='local'?'离线降级模式':'云端模型'} · 向量库 ${h.vector_store.mode} · ${h.prompt_version}`;
-    loadConversations(); loadCare();
+    loadConversations(); loadCare(); loadTrends();
+    if(!window.__careTimer){
+      window.__careTimer = setInterval(()=>{loadCare(); loadTrends();}, 60000);
+    }
   }catch(e){document.getElementById('status').textContent='服务不可用';}
 }
 async function loadConversations(){
@@ -163,7 +193,7 @@ async function loadConversations(){
       ? d.items.map(c=>`<div class="conv" data-cid="${c.id}"><span>#${c.id} ${esc(c.title)}<small>${esc(c.created_at)}</small></span><b class="del" data-del="${c.id}" title="删除会话">×</b></div>`).join('')
       : '<div class="empty">暂无会话</div>';
     box.querySelectorAll('[data-cid]').forEach(el=>el.onclick=async()=>{
-      currentCid=Number(el.dataset.cid);
+      currentCid=Number(el.dataset.cid); forceNew=false;
       const r=await fetch(`/api/v1/conversations/${currentCid}/messages`);const d=await r.json();
       chat.innerHTML='';
       d.items.forEach(m=>appendBubble(m.role,m.content,m.trace_id));
@@ -186,13 +216,18 @@ async function loadCare(){
       fetch('/api/v1/reminders').then(x=>x.json())
     ]);
     let h='';
+    const dueIds=new Set((r.due||[]).map(x=>x.reminder_id));
+    if(r.due && r.due.length){
+      h+=`<div class="alertbox">⏰ 现在该服药：`+r.due.map(x=>`${esc(x.drug_name)} ${esc(x.dose||'')}（预定 ${esc((x.next_time||'').slice(11,16))}，已超 ${x.overdue_minutes} 分钟）`).join('；')+`</div>`;
+    }
     if(r.missed && r.missed.alert){h+=`<div class="alertbox">⚠ ${esc(r.missed.message)}</div>`;}
     (f.items||[]).filter(p=>p.status==='pending').slice(0,3).forEach(p=>{
       h+=`<div class="care-item"><b>随访计划 #${p.id}</b> · 下次 ${esc(p.next_followup_at||'')}<br><small>${esc(p.frequency||'')}</small>
         <div class="actions"><button data-act="done" data-id="${p.id}">完成随访（达标）</button><button data-act="fail" data-id="${p.id}">完成随访（未达标）</button></div></div>`;
     });
     (r.items||[]).filter(x=>x.status==='active').slice(0,4).forEach(x=>{
-      h+=`<div class="care-item"><b>${esc(x.drug_name)} ${esc(x.dose||'')}</b> · ${esc(x.times||'')} · ${esc(x.repeat_mode==='once'?'单次':'每天')}<br>
+      const dueTag = dueIds.has(x.id) ? ' <span style="color:var(--red);font-weight:700">· 已到点</span>' : '';
+      h+=`<div class="care-item"><b>${esc(x.drug_name)} ${esc(x.dose||'')}</b> · ${esc(x.times||'')} · ${esc(x.repeat_mode==='once'?'单次':'每天')}${dueTag}<br>
         <small>下次提醒：${esc(x.next_time||'')}</small>
         <div class="actions"><button data-act="checkin" data-id="${x.id}">已服药</button><button data-act="snooze" data-id="${x.id}">稍后 15 分钟</button></div></div>`;
     });
@@ -210,6 +245,96 @@ async function loadCare(){
         loadCare(); loadConversations();
       }catch(e){ alert('操作失败，请检查服务状态'); }
     });
+  }catch(e){}
+}
+/* ===== 第 4 天：指标趋势 SVG 折线图（离线渲染，不依赖外部图表库）===== */
+function _trendCard(title, stat, legend, svg, text){
+  return `<div class="trend-card"><b>${title}</b><span class="stat">${esc(stat)}</span>${legend}${svg}<div class="trend-text">${esc(text)}</div></div>`;
+}
+function _grid(lo, hi, L, R, W, T, B, H, py){
+  let g='';
+  for(let k=0;k<=2;k++){
+    const v=lo+(hi-lo)*k/2, yy=py(v);
+    g+=`<line x1="${L}" y1="${yy.toFixed(1)}" x2="${W-R}" y2="${yy.toFixed(1)}" stroke="#e3eaf3" stroke-width="1"/>`+
+       `<text x="${L-3}" y="${(yy+3).toFixed(1)}" font-size="8" fill="#6b7c93" text-anchor="end">${Math.round(v)}</text>`;
+  }
+  return g;
+}
+function _xLabels(series, L, R, W, H){
+  if(!series.length) return '';
+  const a=series[0].date.slice(5), b=series[series.length-1].date.slice(5);
+  let g=`<text x="${L}" y="${H-5}" font-size="8" fill="#6b7c93">${esc(a)}</text>`;
+  if(series.length>1) g+=`<text x="${W-R}" y="${H-5}" font-size="8" fill="#6b7c93" text-anchor="end">${esc(b)}</text>`;
+  return g;
+}
+function svgBp(sec){
+  const s=sec.series||[], W=296, H=112, L=30, R=8, T=8, B=18, iw=W-L-R, ih=H-T-B;
+  const vals=s.flatMap(p=>[p.sbp,p.dbp]);
+  let lo=Math.floor((Math.min(...vals,80)-8)/10)*10, hi=Math.ceil((Math.max(...vals,150)+8)/10)*10;
+  const px=i=>s.length<2?L+iw/2:L+i*iw/(s.length-1);
+  const py=v=>T+ih-(v-lo)/(hi-lo)*ih;
+  let g=_grid(lo,hi,L,R,W,T,B,H,py);
+  [sec.target.sbp, sec.target.dbp].forEach(v=>{
+    if(v>lo&&v<hi){const yy=py(v); g+=`<line x1="${L}" y1="${yy.toFixed(1)}" x2="${W-R}" y2="${yy.toFixed(1)}" stroke="#067647" stroke-width="1" stroke-dasharray="3 3"/>`;}
+  });
+  [['sbp','#1668dc'],['dbp','#b54708']].forEach(([key,color])=>{
+    const pts=s.map((p,i)=>`${px(i).toFixed(1)},${py(p[key]).toFixed(1)}`).join(' ');
+    g+=`<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.8"/>`;
+    s.forEach((p,i)=>{
+      g+=`<circle cx="${px(i).toFixed(1)}" cy="${py(p[key]).toFixed(1)}" r="2.6" fill="${color}"><title>${esc(p.date)} ${p.sbp}/${p.dbp} ${esc(p.grade||'')}</title></circle>`;
+    });
+  });
+  g+=_xLabels(s,L,R,W,H);
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart">${g}</svg>`;
+}
+function svgGlucose(sec, high, low){
+  const s=sec.series||[], W=296, H=102, L=30, R=8, T=8, B=18, iw=W-L-R, ih=H-T-B;
+  const vals=s.map(p=>p.value);
+  let lo=Math.floor((Math.min(...vals,low)-1)*2)/2, hi=Math.ceil((Math.max(...vals,high)+1)*2)/2;
+  const px=i=>s.length<2?L+iw/2:L+i*iw/(s.length-1);
+  const py=v=>T+ih-(v-lo)/(hi-lo)*ih;
+  let g=_grid(lo,hi,L,R,W,T,B,H,py);
+  [high, low].forEach(v=>{
+    if(v>lo&&v<hi){const yy=py(v); g+=`<line x1="${L}" y1="${yy.toFixed(1)}" x2="${W-R}" y2="${yy.toFixed(1)}" stroke="#067647" stroke-width="1" stroke-dasharray="3 3"/>`;}
+  });
+  const pts=s.map((p,i)=>`${px(i).toFixed(1)},${py(p.value).toFixed(1)}`).join(' ');
+  g+=`<polyline points="${pts}" fill="none" stroke="#1668dc" stroke-width="1.8"/>`;
+  s.forEach((p,i)=>{
+    const c=p.controlled?'#1668dc':'#d92d20';
+    g+=`<circle cx="${px(i).toFixed(1)}" cy="${py(p.value).toFixed(1)}" r="2.8" fill="${c}"><title>${esc(p.date)} ${p.value} mmol/L ${esc(p.grade||'')}</title></circle>`;
+  });
+  g+=_xLabels(s,L,R,W,H);
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart">${g}</svg>`;
+}
+function renderTrends(d){
+  const box=document.getElementById('trend');
+  if(!box) return;
+  const cards=[];
+  if(d.bp && d.bp.has_data){
+    const st=d.bp.stats;
+    const legend='<div class="legend"><span><i style="background:#1668dc"></i>收缩压</span>'+
+      '<span><i style="background:#b54708"></i>舒张压</span>'+
+      '<span><i style="background:#067647"></i>目标 140/90</span></div>';
+    cards.push(_trendCard('血压（mmHg）', `达标 ${st.controlled_count}/${st.count}（${Math.round(st.controlled_rate*100)}%）· 均值 ${st.avg_sbp}/${st.avg_dbp}`,
+      legend, svgBp(d.bp), d.bp.text));
+  }
+  [['fasting_glucose','空腹血糖（mmol/L）',7.0],['postprandial_glucose','餐后 2 小时血糖（mmol/L）',10.0]].forEach(([k,title,high])=>{
+    const sec=d[k];
+    if(sec && sec.has_data){
+      const st=sec.stats;
+      const legend='<div class="legend"><span><i style="background:#1668dc"></i>血糖</span>'+
+        '<span><i style="background:#d92d20"></i>未达标点</span>'+
+        `<span><i style="background:#067647"></i>目标 3.9~${high}</span></div>`;
+      cards.push(_trendCard(title, `达标 ${st.controlled_count}/${st.count}（${Math.round(st.controlled_rate*100)}%）· 均值 ${st.avg}`,
+        legend, svgGlucose(sec, high, 3.9), sec.text));
+    }
+  });
+  box.innerHTML = cards.length ? cards.join('') : '<div class="empty">录入血压或血糖后自动生成趋势图</div>';
+}
+async function loadTrends(){
+  try{
+    const d=await fetch('/api/v1/trends?limit=10').then(x=>x.json());
+    renderTrends(d);
   }catch(e){}
 }
 function appendBubble(role,content,traceId){
@@ -245,6 +370,7 @@ async function ask(qText){
   appendBubble('user',q);
   try{
     const body={question:q}; if(currentCid) body.conversation_id=currentCid;
+    if(forceNew){body.new_conversation=true;forceNew=false;}
     const r=await fetch('/api/v1/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const d=await r.json();
     if(!r.ok){appendBubble('assistant','请求失败：'+esc(d.detail||r.status));return;}
@@ -253,10 +379,12 @@ async function ask(qText){
     const meta=document.createElement('div');meta.className='meta';
     meta.innerHTML=`<span>意图：${esc(d.intent)}</span><span>trace：${esc(d.trace_id)}</span>
       <span class="chip">查看七步轨迹</span><span>${d.degraded?'⚠ 离线降级模式':'在线模式'}</span>
-      ${d.guardrail&&d.guardrail.triggered?`<span style="color:var(--red)">护栏命中：${esc(d.guardrail.rule_code)}</span>`:''}`;
+      ${d.guardrail&&d.guardrail.triggered?`<span style="color:var(--red)">护栏命中：${esc(d.guardrail.rule_code)}${d.guardrail.severity==='emergency'||d.guardrail.severity==='critical'?'（本会话持续）':''}</span>`:''}
+      ${d.guardrail&&d.guardrail.triggered?'<span class="chip" id="metaNewConv">＋ 新建会话继续其他咨询</span>':''}`;
     el.appendChild(meta);
     meta.querySelector('.chip').onclick=()=>renderTrace(d.steps,d.trace_id);
-    renderTrace(d.steps,d.trace_id);renderCitations(d.citations);loadConversations();loadCare();
+    const nc=document.getElementById('metaNewConv'); if(nc) nc.onclick=()=>document.getElementById('newconv').click();
+    renderTrace(d.steps,d.trace_id);renderCitations(d.citations);loadConversations();loadCare();loadTrends();
   }catch(e){appendBubble('assistant','网络异常，请检查服务状态（离线降级预案见 README）。');}
   finally{sendBtn.disabled=false;}
 }

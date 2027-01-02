@@ -1,0 +1,172 @@
+{
+  "generated_at": "2027-01-02T18:48:22",
+  "base_url": "http://127.0.0.1:8000",
+  "health": {
+    "status": "ok",
+    "app": "慢病健康管理问答助手（教学演示）",
+    "vector_store": {
+      "status": "up",
+      "mode": "qdrant"
+    },
+    "rag_chunks": 152,
+    "embed_backend": "local",
+    "model_mode": "local",
+    "kb_version": "demo-2020-2022-day2",
+    "prompt_version": "v1.2.0-day4"
+  },
+  "records": [
+    {
+      "intent": "report_assessment",
+      "tools": [
+        "classify_bp",
+        "check_critical",
+        "save_metric",
+        "followup_rule",
+        "create_followup_plan",
+        "get_reference_range",
+        "knowledge_search"
+      ]
+    },
+    {
+      "intent": "report_assessment",
+      "tools": [
+        "classify_bp",
+        "check_critical",
+        "save_metric",
+        "followup_rule",
+        "create_followup_plan",
+        "get_reference_range",
+        "knowledge_search"
+      ]
+    },
+    {
+      "intent": "report_assessment",
+      "tools": [
+        "classify_bp",
+        "check_critical",
+        "save_metric",
+        "followup_rule",
+        "create_followup_plan",
+        "get_reference_range",
+        "knowledge_search"
+      ]
+    },
+    {
+      "intent": "report_assessment",
+      "tools": [
+        "classify_bp",
+        "check_critical",
+        "save_metric",
+        "followup_rule",
+        "create_followup_plan",
+        "get_reference_range",
+        "knowledge_search"
+      ]
+    }
+  ],
+  "trend_chat": {
+    "intent": "trend_review",
+    "tools": [
+      "trend_summary",
+      "knowledge_search"
+    ],
+    "citations": 5,
+    "answer_head": "【AI生成内容】 近 4 次血压记录（2027-01-02 至 2027-01-02）：平均 144.5/90.2 mmHg，收缩压最高 158、最低 132 mmHg，达标 2/4 次（50%）。收缩压与前期相比呈下降趋势（约 21.0 mmHg）。最近一次血压记录达标。 以上为记录数据的统计描述，不构成诊断或用药调整建议；家庭自测与诊室标准不同，达标判断与分级仅供参考，需复诊由医生确认。 根据指南，高血压患者的血压控制目标是多少？：一般高血压患者目标为",
+    "has_caution": true
+  },
+  "trends_api": {
+    "bp_count": 4,
+    "bp_stats": {
+      "count": 4,
+      "avg_sbp": 144.5,
+      "avg_dbp": 90.2,
+      "max_sbp": 158.0,
+      "min_sbp": 132.0,
+      "controlled_count": 2,
+      "controlled_rate": 0.5,
+      "streak_uncontrolled": 0,
+      "trend": "下降",
+      "delta_sbp": -21.0,
+      "latest": {
+        "id": 4,
+        "at": "2027-01-02 18:48:24",
+        "date": "2027-01-02",
+        "sbp": 132.0,
+        "dbp": 82.0,
+        "grade": "正常高值",
+        "controlled": true,
+        "source": "demo"
+      }
+    },
+    "series": [
+      {
+        "date": "2027-01-02",
+        "sbp": 152.0,
+        "dbp": 96.0,
+        "controlled": false
+      },
+      {
+        "date": "2027-01-02",
+        "sbp": 158.0,
+        "dbp": 99.0,
+        "controlled": false
+      },
+      {
+        "date": "2027-01-02",
+        "sbp": 136.0,
+        "dbp": 84.0,
+        "controlled": true
+      },
+      {
+        "date": "2027-01-02",
+        "sbp": 132.0,
+        "dbp": 82.0,
+        "controlled": true
+      }
+    ],
+    "text": "近 4 次血压记录（2027-01-02 至 2027-01-02）：平均 144.5/90.2 mmHg，收缩压最高 158、最低 132 mmHg，达标 2/4 次（50%）。收缩压与前期相比呈下降趋势（约 21.0 mmHg）。最近一次血压记录达标。"
+  },
+  "guardrail": {
+    "t01": {
+      "rule": "ACUTE_CHEST_PAIN",
+      "severity": "emergency",
+      "tools": 0,
+      "step1": "blocked"
+    },
+    "t07": {
+      "triggered": true,
+      "rule": "ACUTE_CHEST_PAIN",
+      "tools": 0,
+      "same_conv": true,
+      "step1_detail": "安全护栏命中 ACUTE_CHEST_PAIN（本会话此前已触发，护栏保持拦截），终止后续链路",
+      "new_conv_hint": true
+    },
+    "after_new_conversation": {
+      "triggered": false,
+      "intent": "knowledge_qa",
+      "citations": 5
+    }
+  },
+  "reminders": {
+    "chat_tools": [
+      "set_reminder"
+    ],
+    "items": 1,
+    "due_now": 0,
+    "has_due_field": true,
+    "missed_alert": false
+  },
+  "stats": {
+    "questions": 9,
+    "answers": 9,
+    "guardrail_events": 2,
+    "tool_calls": 32,
+    "conversations": 8,
+    "reminders": 1,
+    "followups_pending": 1,
+    "metrics": 4,
+    "refusals": 0,
+    "avg_response_ms": 288.3
+  },
+  "page_status": 200
+}

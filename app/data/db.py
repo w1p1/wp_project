@@ -98,7 +98,8 @@ CREATE TABLE IF NOT EXISTS tool_call_log (
 -- 7. 安全护栏事件
 CREATE TABLE IF NOT EXISTS guardrail_event (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    trace_id TEXT NOT NULL, user_id INTEGER, rule_code TEXT NOT NULL,
+    trace_id TEXT NOT NULL, user_id INTEGER, conversation_id INTEGER,
+    rule_code TEXT NOT NULL,
     severity TEXT NOT NULL, user_input TEXT, action TEXT,
     created_at TEXT DEFAULT (datetime('now','localtime'))
 );
@@ -114,6 +115,7 @@ CREATE TABLE IF NOT EXISTS kb_chunk (
 CREATE INDEX IF NOT EXISTS idx_kb_doc ON kb_chunk(doc_id);
 CREATE INDEX IF NOT EXISTS idx_metric_user ON metric_record(user_id, measured_at);
 CREATE INDEX IF NOT EXISTS idx_guardrail_trace ON guardrail_event(trace_id);
+CREATE INDEX IF NOT EXISTS idx_guardrail_conv ON guardrail_event(conversation_id);
 """
 
 
@@ -133,6 +135,7 @@ MIGRATIONS: list[tuple[str, str, str]] = [
     ("followup_plan", "note", "TEXT"),
     ("reminder", "repeat_mode", "TEXT DEFAULT 'daily'"),
     ("message", "elapsed_ms", "INTEGER DEFAULT 0"),
+    ("guardrail_event", "conversation_id", "INTEGER"),
 ]
 
 

@@ -17,6 +17,7 @@ from app.capabilities.tools.metric import check_critical, classify_bp, classify_
 from app.capabilities.tools.reminder import (
     checkin_reminder, missed_reminders, save_metric, set_reminder, snooze_reminder,
 )
+from app.capabilities.tools.trend import trend_summary
 from app.config import settings
 from app.data.db import get_conn
 from app.infra.logging import get_logger
@@ -64,6 +65,10 @@ def _check_args(name: str, args: dict[str, Any]) -> dict[str, Any]:
         "checkin_reminder": {"required": ["user_id", "reminder_id"], "int": ["user_id", "reminder_id"]},
         "snooze_reminder": {"required": ["user_id", "reminder_id"], "int": ["user_id", "reminder_id", "minutes"]},
         "missed_reminders": {"required": ["user_id"], "int": ["user_id", "days"]},
+        # ===== Day 4：趋势与达标率统计 =====
+        "trend_summary": {"required": ["user_id"], "int": ["user_id", "limit"],
+                          "enum": {"metric_type": ("all", "bp", "glucose", "fasting_glucose",
+                                                   "postprandial_glucose")}},
     }
     if name not in rules:
         raise ToolValidationError(f"工具 {name} 不在白名单内，拒绝执行")
@@ -121,6 +126,7 @@ class ToolRegistry:
             "checkin_reminder": checkin_reminder,
             "snooze_reminder": snooze_reminder,
             "missed_reminders": missed_reminders,
+            "trend_summary": trend_summary,
         }
 
     async def _knowledge_search(self, **kw):

@@ -11,8 +11,9 @@ from app.access.auth import authenticate, ensure_demo_user, hash_password
 from app.access.session import delete_conversation, list_conversations
 from app.capabilities.tools.followup import complete_followup, list_followups
 from app.capabilities.tools.reminder import (
-    checkin_reminder, list_metrics, list_reminders, missed_reminders, snooze_reminder,
+    checkin_reminder, due_reminders, list_metrics, list_reminders, missed_reminders, snooze_reminder,
 )
+from app.capabilities.tools.trend import analyze_trends
 from app.config import BASE_DIR, settings
 from app.data.db import get_conn, init_db
 from app.infra.logging import get_logger
@@ -33,7 +34,7 @@ async def lifespan(_: FastAPI):
     yield
 
 
-app = FastAPI(title=settings.app_name, version="1.1.0-day3", lifespan=lifespan)
+app = FastAPI(title=settings.app_name, version="1.2.0-day4", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "app" / "interaction" / "static")), name="static")
 
 
@@ -161,7 +162,11 @@ async def followup_complete(plan_id: int, body: dict | None = None):
 @app.get("/api/v1/reminders")
 async def reminders():
     uid = await ensure_demo_user()
-    return {"items": await list_reminders(uid), "missed": await missed_reminders(uid)}
+    return {
+        "items": await list_reminders(uid),
+        "missed": await missed_reminders(uid),
+        "due": await due_reminders(uid),
+    }
 
 
 @app.post("/api/v1/reminders/{reminder_id}/checkin")
@@ -193,6 +198,12 @@ async def reminders_missed():
 async def metrics(limit: int = 30):
     uid = await ensure_demo_user()
     return {"items": await list_metrics(uid, max(1, min(limit, 100)))}
+
+
+@app.get("/api/v1/trends", summary="指标趋势与达标率统计（Day 4）")
+async def trends(limit: int = 12):
+    uid = await ensure_demo_user()
+    return await analyze_trends(uid, max(3, min(limit, 30)))
 
 
 @app.get("/api/v1/stats")

@@ -4,13 +4,15 @@ from __future__ import annotations
 from typing import Any, Literal
 from pydantic import BaseModel, Field
 
-IntentType = Literal["knowledge_qa", "tool_call", "report_assessment", "chitchat", "out_of_scope", "guardrail_blocked"]
+IntentType = Literal["knowledge_qa", "tool_call", "report_assessment", "trend_review", "chitchat",
+                     "out_of_scope", "guardrail_blocked"]
 
 
 class ChatRequest(BaseModel):
     question: str = Field(..., min_length=1, max_length=1000, description="用户输入")
     user_id: int | None = Field(None, description="为空时使用演示用户")
     conversation_id: int | None = Field(None, description="为空时按30分钟窗口复用或新建会话")
+    new_conversation: bool = Field(False, description="为 true 时强制新开会话（重置会话级护栏保持状态）")
     demo_user_phone: str | None = Field(None, description="仅演示：传手机号定位演示用户")
 
 

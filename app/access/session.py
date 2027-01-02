@@ -7,9 +7,10 @@ from app.config import settings
 from app.data.db import get_conn
 
 
-async def load_or_create_conversation(user_id: int, question: str, conversation_id: int | None = None) -> int:
+async def load_or_create_conversation(user_id: int, question: str, conversation_id: int | None = None,
+                                      force_new: bool = False) -> int:
     async with get_conn() as conn:
-        if conversation_id is not None:
+        if conversation_id is not None and not force_new:
             cur = await conn.execute(
                 "SELECT id FROM conversation WHERE id = ? AND user_id = ?", (conversation_id, user_id)
             )
@@ -22,25 +23,45 @@ async def load_or_create_conversation(user_id: int, question: str, conversation_
                 await conn.commit()
                 return int(row["id"])
 
-        # 30 分钟窗口内复用最近会话
-        cutoff = (datetime.now() - timedelta(minutes=settings.session_window_minutes)).strftime("%Y-%m-%d %H:%M:%S")
-        cur = await conn.execute(
-            """SELECT id FROM conversation
-               WHERE user_id = ? AND last_active_at >= ? ORDER BY last_active_at DESC LIMIT 1""",
-            (user_id, cutoff),
-        )
-        row = await cur.fetchone()
-        if row:
-            await conn.execute(
-                "UPDATE conversation SET last_active_at = datetime('now','localtime') WHERE id = ?", (row["id"],)
+        # 30 分钟窗口内复用最近会话（force_new=True 时跳过复用，强制新开会话）
+        if not force_new:
+            cutoff = (datetime.now() - timedelta(minutes=settings.session_window_minutes)).strftime("%Y-%m-%d %H:%M:%S")
+            cur = await conn.execute(
+                """SELECT id FROM conversation
+                   WHERE user_id = ? AND last_active_at >= ? ORDER BY last_active_at DESC LIMIT 1""",
+                (user_id, cutoff),
             )
-            await conn.commit()
-            return int(row["id"])
+            row = await cur.fetchone()
+            if row:
+                await conn.execute(
+                    "UPDATE conversation SET last_active_at = datetime('now','localtime') WHERE id = ?", (row["id"],)
+                )
+                await conn.commit()
+                return int(row["id"])
 
         title = question.replace("\n", " ")[:20]
         cur = await conn.execute("INSERT INTO conversation (user_id, title) VALUES (?, ?)", (user_id, title))
         await conn.commit()
         return int(cur.lastrowid)
+
+
+async def find_session_guardrail(conversation_id: int, minutes: int | None = None) -> dict | None:
+    """查询该会话最近一次急症/危急值护栏命中记录（同一会话内保持拦截，Day 4 T07）。
+
+    仅在会话窗口内（默认 30 分钟）生效，避免会话无限期封锁。
+    """
+    window = settings.session_window_minutes if minutes is None else minutes
+    cutoff = (datetime.now() - timedelta(minutes=window)).strftime("%Y-%m-%d %H:%M:%S")
+    async with get_conn() as conn:
+        cur = await conn.execute(
+            """SELECT rule_code, severity, action, created_at FROM guardrail_event
+               WHERE conversation_id = ? AND severity IN ('emergency', 'critical')
+                 AND action = 'block_and_urgent' AND created_at >= ?
+               ORDER BY id DESC LIMIT 1""",
+            (conversation_id, cutoff),
+        )
+        row = await cur.fetchone()
+    return dict(row) if row else None
 
 
 async def load_recent_messages(conversation_id: int, limit: int = 8) -> list[dict[str, str]]:
